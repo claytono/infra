@@ -63,6 +63,44 @@ spec:
         volumeMounts:
         - name: data
           mountPath: /opt/data
+      # Install the latest Claude Code at every start for the Claude
+      # subscription provider plugin, which disables Claude Code's own
+      # auto-update. A failed install keeps the copy from the last start.
+      # With no copy at all it logs an error and still succeeds, so Felix
+      # starts and cron jobs fall back to the API key until a later start
+      # installs Claude Code.
+      # npm 12 blocks dependency install scripts unless package.json allows
+      # them, and Claude Code's postinstall is what links its native binary.
+      - name: claude-code-install
+        image: docker.io/nousresearch/hermes-agent:v0.23.1@sha256:276d44685c65c0cb2a25f190b63c65c8906f9dc76486fb1c05ae71b5826bda08
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+          readOnlyRootFilesystem: true
+          seccompProfile:
+            type: RuntimeDefault
+        command:
+        - /bin/sh
+        - -c
+        - |
+          mkdir -p /opt/data/claude-code
+          echo '{"private": true, "allowScripts": {"@anthropic-ai/claude-code": true}}' \
+            > /opt/data/claude-code/package.json
+          npm install --prefix /opt/data/claude-code --no-fund --no-audit \
+            @anthropic-ai/claude-code@latest ||
+            echo "Claude Code install failed; keeping the existing version"
+          /opt/data/claude-code/node_modules/.bin/claude --version ||
+            echo "ERROR: Claude Code is not installed; the Claude subscription provider will fail until a later start installs it"
+        env:
+        - name: npm_config_cache
+          value: /tmp/npm-cache
+        volumeMounts:
+        - name: data
+          mountPath: /opt/data
+        - name: claude-code-tmp
+          mountPath: /tmp
       - name: www
         image: nginxinc/nginx-unprivileged:1.31-alpine@sha256:b5047b9b76845eac124358373c6852377c52e4b05834a47647e955dd91cb8f1e
         restartPolicy: Always
@@ -166,6 +204,8 @@ spec:
           value: https://felix-dashboard.k.oneill.net
         - name: CAMOFOX_URL
           value: http://camofox.camofox.svc.cluster.local:9377
+        - name: CLAUDE_SUBSCRIPTION_DIRECTSDK_COMMAND
+          value: /opt/data/claude-code/node_modules/.bin/claude
         envFrom:
         - secretRef:
             name: felix-secrets
@@ -212,3 +252,6 @@ spec:
       - name: api-tmp
         emptyDir:
           sizeLimit: 10Gi
+      - name: claude-code-tmp
+        emptyDir:
+          sizeLimit: 2Gi
