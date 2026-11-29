@@ -635,7 +635,7 @@
     },
     {
       "description": "MariaDB: LTS versions at least 6 months old (auto-managed)",
-      "allowedVersions": "/^(11\\.8|11\\.4|10\\.11)(?:\\.|$)/",
+      "allowedVersions": "/^(12\\.3|11\\.8|11\\.4|10\\.11)(?:\\.|$)/",
       "matchDatasources": [
         "docker",
         "custom.docker-first-seen"
