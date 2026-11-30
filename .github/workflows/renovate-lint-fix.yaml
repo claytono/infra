@@ -46,10 +46,7 @@ jobs:
         authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
     - name: Cache pre-commit
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
-      with:
-        path: ~/.cache/pre-commit
-        key: ${{ runner.os }}-precommit-${{ hashFiles('.pre-commit-config.yaml') }}
+      uses: claytono/github-actions/pre-commit-cache@bb6a097bda5506200cd965f95439fed30354c169  # main
 
     # A hook update can change how any supported file is formatted. Detect it
     # from the trusted revision range so the updated hooks audit the whole tree.

@@ -54,12 +54,15 @@ jobs:
 
     - name: Cache pre-commit
       if: steps.changes.outputs.need-render-helm == 'true'
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
+      uses: claytono/github-actions/pre-commit-cache@bb6a097bda5506200cd965f95439fed30354c169  # main
       with:
-        path: ~/.cache/pre-commit
-        key: ${{ runner.os }}-precommit-${{ hashFiles('.pre-commit-config.yaml') }}
+        # The hooks run only when this job commits. A run that commits nothing
+        # still saves the environments it restored, unused and possibly out of
+        # date, so they are kept apart from Lint's cache.
+        prefix: precommit-render-helm
         restore-keys: |
-          ${{ runner.os }}-precommit-
+          precommit-render-helm-${{ runner.os }}-${{ runner.arch }}-
+          precommit-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Install pre-commit hooks
       if: steps.changes.outputs.need-render-helm == 'true'
