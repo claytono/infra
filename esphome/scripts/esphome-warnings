@@ -10,6 +10,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +18,7 @@ import yaml
 
 ESPHOME_DIR = Path(__file__).resolve().parent.parent
 CATALOG_PATH = ESPHOME_DIR / "warning-catalog.yaml"
+YAMLFIX_CONFIG = ESPHOME_DIR.parent / ".yamlfix.toml"
 ANSI_ESCAPE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 LOG_RECORD = re.compile(r"^(?:DEBUG|INFO|WARNING|ERROR|CRITICAL) ")
 
@@ -130,7 +132,8 @@ def dump_yaml(document: dict[str, Any], *, explicit_start: bool = False) -> str:
         default_flow_style=False,
         explicit_start=explicit_start,
         sort_keys=False,
-        width=80,
+        # Use yamlfix's line length so the yamlfix hook leaves the catalog alone.
+        width=tomllib.loads(YAMLFIX_CONFIG.read_text())["line_length"],
     )
 
 

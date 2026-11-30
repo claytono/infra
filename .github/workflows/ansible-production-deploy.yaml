@@ -65,23 +65,20 @@ jobs:
         fi
 
     - name: Setup Nix
-      if: steps.hosts.outputs.has_changes == 'true' && steps.hosts.outputs.hosts !=
-        ''
+      if: steps.hosts.outputs.has_changes == 'true' && steps.hosts.outputs.hosts != ''
       uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086  # v31
       with:
         github_access_token: ${{ github.token }}
 
     - name: Setup Cachix
-      if: steps.hosts.outputs.has_changes == 'true' && steps.hosts.outputs.hosts !=
-        ''
+      if: steps.hosts.outputs.has_changes == 'true' && steps.hosts.outputs.hosts != ''
       uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866  # v17
       with:
         name: claytono
         authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
     - name: Connect to Tailscale
-      if: steps.hosts.outputs.has_changes == 'true' && steps.hosts.outputs.hosts !=
-        ''
+      if: steps.hosts.outputs.has_changes == 'true' && steps.hosts.outputs.hosts != ''
       uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c  # v4.4.0
       with:
         oauth-client-id: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
@@ -90,8 +87,7 @@ jobs:
         use-cache: true
 
     - name: Verify Semaphore connectivity
-      if: steps.hosts.outputs.has_changes == 'true' && steps.hosts.outputs.hosts !=
-        ''
+      if: steps.hosts.outputs.has_changes == 'true' && steps.hosts.outputs.hosts != ''
       run: |
         set -euo pipefail
         curl -sf --max-time 10 "https://semaphore.cow-banjo.ts.net/api/ping" || {
@@ -99,8 +95,7 @@ jobs:
         }
 
     - name: Deploy via Semaphore
-      if: steps.hosts.outputs.has_changes == 'true' && steps.hosts.outputs.hosts !=
-        ''
+      if: steps.hosts.outputs.has_changes == 'true' && steps.hosts.outputs.hosts != ''
       env:
         SEMAPHORE_API_TOKEN: ${{ secrets.SEMAPHORE_API_TOKEN }}
         SEMAPHORE_URL: https://semaphore.cow-banjo.ts.net

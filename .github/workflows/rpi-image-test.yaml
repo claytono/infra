@@ -32,6 +32,5 @@ jobs:
             - '.github/workflows/rpi-image-test.yaml'
 
     - name: Run RPi integration test
-      if: github.event_name == 'workflow_dispatch' || steps.filter.outputs.rpi ==
-        'true'
+      if: github.event_name == 'workflow_dispatch' || steps.filter.outputs.rpi == 'true'
       run: ./scripts/rpi-image-test

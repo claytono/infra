@@ -172,38 +172,134 @@ lvgl:
         height: 600
     # Text shadow — 4-ring gaussian approximation, cardinal offsets
     # Ring 1: ±2px at 70%
-    - !include {file: common/lvgl/outline-block.yaml, vars: {x: '26', y: '-16', opa: 70%,
-        id_clock: outline_clock_r1e, id_temp: outline_temp_r1e}}
-    - !include {file: common/lvgl/outline-block.yaml, vars: {x: '22', y: '-16', opa: 70%,
-        id_clock: outline_clock_r1w, id_temp: outline_temp_r1w}}
-    - !include {file: common/lvgl/outline-block.yaml, vars: {x: '24', y: '-14', opa: 70%,
-        id_clock: outline_clock_r1s, id_temp: outline_temp_r1s}}
-    - !include {file: common/lvgl/outline-block.yaml, vars: {x: '24', y: '-18', opa: 70%,
-        id_clock: outline_clock_r1n, id_temp: outline_temp_r1n}}
-    - !include {file: common/lvgl/outline-block.yaml, vars: {x: '29', y: '-16', opa: 40%,
-        id_clock: outline_clock_r2e, id_temp: outline_temp_r2e}}
-    - !include {file: common/lvgl/outline-block.yaml, vars: {x: '19', y: '-16', opa: 40%,
-        id_clock: outline_clock_r2w, id_temp: outline_temp_r2w}}
-    - !include {file: common/lvgl/outline-block.yaml, vars: {x: '24', y: '-11', opa: 40%,
-        id_clock: outline_clock_r2s, id_temp: outline_temp_r2s}}
-    - !include {file: common/lvgl/outline-block.yaml, vars: {x: '24', y: '-21', opa: 40%,
-        id_clock: outline_clock_r2n, id_temp: outline_temp_r2n}}
-    - !include {file: common/lvgl/outline-block.yaml, vars: {x: '33', y: '-16', opa: 20%,
-        id_clock: outline_clock_r3e, id_temp: outline_temp_r3e}}
-    - !include {file: common/lvgl/outline-block.yaml, vars: {x: '15', y: '-16', opa: 20%,
-        id_clock: outline_clock_r3w, id_temp: outline_temp_r3w}}
-    - !include {file: common/lvgl/outline-block.yaml, vars: {x: '24', y: '-7', opa: 20%,
-        id_clock: outline_clock_r3s, id_temp: outline_temp_r3s}}
-    - !include {file: common/lvgl/outline-block.yaml, vars: {x: '24', y: '-25', opa: 20%,
-        id_clock: outline_clock_r3n, id_temp: outline_temp_r3n}}
-    - !include {file: common/lvgl/outline-block.yaml, vars: {x: '38', y: '-16', opa: 9%,
-        id_clock: outline_clock_r4e, id_temp: outline_temp_r4e}}
-    - !include {file: common/lvgl/outline-block.yaml, vars: {x: '10', y: '-16', opa: 9%,
-        id_clock: outline_clock_r4w, id_temp: outline_temp_r4w}}
-    - !include {file: common/lvgl/outline-block.yaml, vars: {x: '24', y: '-2', opa: 9%,
-        id_clock: outline_clock_r4s, id_temp: outline_temp_r4s}}
-    - !include {file: common/lvgl/outline-block.yaml, vars: {x: '24', y: '-30', opa: 9%,
-        id_clock: outline_clock_r4n, id_temp: outline_temp_r4n}}
+    - !include
+      file: common/lvgl/outline-block.yaml
+      vars:
+        x: '26'
+        y: '-16'
+        opa: 70%
+        id_clock: outline_clock_r1e
+        id_temp: outline_temp_r1e
+    - !include
+      file: common/lvgl/outline-block.yaml
+      vars:
+        x: '22'
+        y: '-16'
+        opa: 70%
+        id_clock: outline_clock_r1w
+        id_temp: outline_temp_r1w
+    - !include
+      file: common/lvgl/outline-block.yaml
+      vars:
+        x: '24'
+        y: '-14'
+        opa: 70%
+        id_clock: outline_clock_r1s
+        id_temp: outline_temp_r1s
+    - !include
+      file: common/lvgl/outline-block.yaml
+      vars:
+        x: '24'
+        y: '-18'
+        opa: 70%
+        id_clock: outline_clock_r1n
+        id_temp: outline_temp_r1n
+    - !include
+      file: common/lvgl/outline-block.yaml
+      vars:
+        x: '29'
+        y: '-16'
+        opa: 40%
+        id_clock: outline_clock_r2e
+        id_temp: outline_temp_r2e
+    - !include
+      file: common/lvgl/outline-block.yaml
+      vars:
+        x: '19'
+        y: '-16'
+        opa: 40%
+        id_clock: outline_clock_r2w
+        id_temp: outline_temp_r2w
+    - !include
+      file: common/lvgl/outline-block.yaml
+      vars:
+        x: '24'
+        y: '-11'
+        opa: 40%
+        id_clock: outline_clock_r2s
+        id_temp: outline_temp_r2s
+    - !include
+      file: common/lvgl/outline-block.yaml
+      vars:
+        x: '24'
+        y: '-21'
+        opa: 40%
+        id_clock: outline_clock_r2n
+        id_temp: outline_temp_r2n
+    - !include
+      file: common/lvgl/outline-block.yaml
+      vars:
+        x: '33'
+        y: '-16'
+        opa: 20%
+        id_clock: outline_clock_r3e
+        id_temp: outline_temp_r3e
+    - !include
+      file: common/lvgl/outline-block.yaml
+      vars:
+        x: '15'
+        y: '-16'
+        opa: 20%
+        id_clock: outline_clock_r3w
+        id_temp: outline_temp_r3w
+    - !include
+      file: common/lvgl/outline-block.yaml
+      vars:
+        x: '24'
+        y: '-7'
+        opa: 20%
+        id_clock: outline_clock_r3s
+        id_temp: outline_temp_r3s
+    - !include
+      file: common/lvgl/outline-block.yaml
+      vars:
+        x: '24'
+        y: '-25'
+        opa: 20%
+        id_clock: outline_clock_r3n
+        id_temp: outline_temp_r3n
+    - !include
+      file: common/lvgl/outline-block.yaml
+      vars:
+        x: '38'
+        y: '-16'
+        opa: 9%
+        id_clock: outline_clock_r4e
+        id_temp: outline_temp_r4e
+    - !include
+      file: common/lvgl/outline-block.yaml
+      vars:
+        x: '10'
+        y: '-16'
+        opa: 9%
+        id_clock: outline_clock_r4w
+        id_temp: outline_temp_r4w
+    - !include
+      file: common/lvgl/outline-block.yaml
+      vars:
+        x: '24'
+        y: '-2'
+        opa: 9%
+        id_clock: outline_clock_r4s
+        id_temp: outline_temp_r4s
+    - !include
+      file: common/lvgl/outline-block.yaml
+      vars:
+        x: '24'
+        y: '-30'
+        opa: 9%
+        id_clock: outline_clock_r4n
+        id_temp: outline_temp_r4n
     # Foreground text — bottom-left anchored
     - obj:
         id: text_group
@@ -268,10 +364,8 @@ lvgl:
           flex_align_main: CENTER
           flex_align_cross: CENTER
         widgets:
-        - !include {file: common/lvgl/dock-item.yaml, vars: {item_name: progress,
-            title: PROGRESS}}
-        - !include {file: common/lvgl/dock-item.yaml, vars: {item_name: remaining,
-            title: REMAINING}}
+        - !include {file: common/lvgl/dock-item.yaml, vars: {item_name: progress, title: PROGRESS}}
+        - !include {file: common/lvgl/dock-item.yaml, vars: {item_name: remaining, title: REMAINING}}
         - obj:
             id: dock_divider
             width: 75
@@ -314,8 +408,7 @@ lvgl:
                     text: ${icon_volume_high}
                     text_font: dock_icon_font
                     text_color: 0xFFFFFF
-        - !include {file: common/lvgl/dock-item.yaml, vars: {item_name: pc_power,
-            title: PC POWER}}
+        - !include {file: common/lvgl/dock-item.yaml, vars: {item_name: pc_power, title: PC POWER}}
 
 time:
 - id: !extend homeassistant_time
@@ -354,16 +447,44 @@ script:
       auto temp = id(outdoor_temp).state;
       id(temp_text) = std::isnan(temp) ? "--°" : str_sprintf("%.0f°", temp);
   - lvgl.label.update:
-      id: [clock_label, outline_clock_r1e, outline_clock_r1w, outline_clock_r1s, outline_clock_r1n,
-        outline_clock_r2e, outline_clock_r2w, outline_clock_r2s, outline_clock_r2n,
-        outline_clock_r3e, outline_clock_r3w, outline_clock_r3s, outline_clock_r3n,
-        outline_clock_r4e, outline_clock_r4w, outline_clock_r4s, outline_clock_r4n]
+      id:
+      - clock_label
+      - outline_clock_r1e
+      - outline_clock_r1w
+      - outline_clock_r1s
+      - outline_clock_r1n
+      - outline_clock_r2e
+      - outline_clock_r2w
+      - outline_clock_r2s
+      - outline_clock_r2n
+      - outline_clock_r3e
+      - outline_clock_r3w
+      - outline_clock_r3s
+      - outline_clock_r3n
+      - outline_clock_r4e
+      - outline_clock_r4w
+      - outline_clock_r4s
+      - outline_clock_r4n
       text: !lambda 'return id(clock_text);'
   - lvgl.label.update:
-      id: [temp_label, outline_temp_r1e, outline_temp_r1w, outline_temp_r1s, outline_temp_r1n,
-        outline_temp_r2e, outline_temp_r2w, outline_temp_r2s, outline_temp_r2n, outline_temp_r3e,
-        outline_temp_r3w, outline_temp_r3s, outline_temp_r3n, outline_temp_r4e, outline_temp_r4w,
-        outline_temp_r4s, outline_temp_r4n]
+      id:
+      - temp_label
+      - outline_temp_r1e
+      - outline_temp_r1w
+      - outline_temp_r1s
+      - outline_temp_r1n
+      - outline_temp_r2e
+      - outline_temp_r2w
+      - outline_temp_r2s
+      - outline_temp_r2n
+      - outline_temp_r3e
+      - outline_temp_r3w
+      - outline_temp_r3s
+      - outline_temp_r3n
+      - outline_temp_r4e
+      - outline_temp_r4w
+      - outline_temp_r4s
+      - outline_temp_r4n
       text: !lambda 'return id(temp_text);'
 - id: update_dock
   mode: restart

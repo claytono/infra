@@ -37,5 +37,4 @@ automation:
   action:
   - service: notify.clayton
     data:
-      message: 🐦 Only {{ states('sensor.birdfy_birds_last_24h') | int }} birds visited
-        the feeder in the last 24 hours. Time to refill? 🌻
+      message: 🐦 Only {{ states('sensor.birdfy_birds_last_24h') | int }} birds visited the feeder in the last 24 hours. Time to refill? 🌻
