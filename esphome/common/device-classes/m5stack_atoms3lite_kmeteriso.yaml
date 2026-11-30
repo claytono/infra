@@ -74,6 +74,21 @@ sensor:
   temperature:
     id: ${device_id}_temperature
     name: ${human_devicename} Temperature
+    # The mattress probe's thermocouple shorts when the bed moves, giving
+    # readings up to 2047.75 °C (the unit's ceiling). Usually it's one
+    # reading, but it has stayed on a bad value for hours. The median of
+    # three removes single glitches. A median still out of range is
+    # published as unknown, so a stuck probe shows as a gap rather than
+    # its last good value, and so does a probe that stops reporting.
+    filters:
+    - median:
+        window_size: 3
+        send_every: 1
+        send_first_at: 1
+    - lambda: |-
+        if (x < 5 || x > 50) return NAN;
+        return x;
+    - timeout: 60s
   internal_temperature:
     id: ${device_id}_internal_temperature
     name: ${human_devicename} Internal Temperature
