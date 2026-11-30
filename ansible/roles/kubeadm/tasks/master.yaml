@@ -35,15 +35,3 @@
     regexp: "^(\\s+)server:\\s+"
     backrefs: true
     line: "\\1server: https://{{ ansible_facts['fqdn'] }}:6443"
-
-- name: "Fetch admin.conf for local use"
-  ansible.builtin.fetch:
-    src: "/etc/kubernetes/admin.conf"
-    dest: "{{ playbook_dir }}/"
-    flat: true
-
-- name: "Fetch super-admin.conf for local use"
-  ansible.builtin.fetch:
-    src: "/etc/kubernetes/super-admin.conf"
-    dest: "{{ playbook_dir }}/"
-    flat: true
