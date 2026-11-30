@@ -52,16 +52,24 @@ spec:
           value: 'true'
         - name: ASR_RETURN_SPEAKER_EMBEDDINGS
           value: 'true'
-        # Text model configuration (for summarization)
+        # Text model configuration (for summarization). Speakr has no
+        # Anthropic provider, so it uses Anthropic's OpenAI-compatible
+        # endpoint.
         - name: TEXT_MODEL_BASE_URL
-          value: https://api.openai.com/v1
+          value: https://api.anthropic.com/v1/
         - name: TEXT_MODEL_API_KEY
           valueFrom:
             secretKeyRef:
               name: speakr-secrets
               key: TEXT_MODEL_API_KEY
         - name: TEXT_MODEL_NAME
-          value: gpt-5-mini
+          value: claude-opus-5-5
+        # Speakr sends a temperature below 1 unless GPT-5 mode is on, and
+        # Claude Opus 5.5 rejects that with a 400. GPT-5 mode leaves
+        # temperature out and sends max_completion_tokens; Anthropic
+        # ignores the reasoning_effort it adds.
+        - name: GPT5_FORCE_MODE
+          value: 'true'
         # Enable semantic search
         - name: ENABLE_INQUIRE_MODE
           value: 'true'
