@@ -26,14 +26,14 @@ spec:
         )
       for: 35m
       annotations:
-        message: xtal is reachable by LAN ICMP, but node_exporter over Tailscale has
-          not been scraped for 35 minutes
+        message: >-
+          xtal is reachable by LAN ICMP, but node_exporter over Tailscale
+          has not been scraped for 35 minutes
     - alert: ICMPUnreachable
       expr: probe_success{job="blackbox"} == 0
       for: 20m
     - alert: ExporterDown
-      expr: up{job!="node resources", job!="hwinfo gaming pc", resticprofile!~".+"}
-        == 0
+      expr: up{job!="node resources", job!="hwinfo gaming pc", resticprofile!~".+"} == 0
       for: 1h
     - alert: PodStuckNotRunning
       expr: >
@@ -41,8 +41,9 @@ spec:
         unless on(namespace,pod) kube_pod_owner{owner_kind="Job"}
       for: 15m
       annotations:
-        message: Pod {{ $labels.namespace }}/{{ $labels.pod }} has been in {{ $labels.phase }}
-          phase for more than 15 minutes
+        message: >-
+          Pod {{ $labels.namespace }}/{{ $labels.pod }} has been in {{ $labels.phase }} phase
+          for more than 15 minutes
     - alert: PodNotReady
       expr: >
         (kube_pod_status_ready{condition="true"} == 0)
@@ -51,8 +52,9 @@ spec:
         unless on(namespace,pod) kube_pod_deletion_timestamp
       for: 15m
       annotations:
-        message: Pod {{ $labels.namespace }}/{{ $labels.pod }} has been running but
-          not ready for more than 15 minutes
+        message: >-
+          Pod {{ $labels.namespace }}/{{ $labels.pod }} has been running but not ready
+          for more than 15 minutes
     # A pod that restarts on every liveness failure stays Running and,
     # without a readiness probe, Ready, so PodNotReady never sees it.
     # This fires when a container has never gone 30 minutes without a
@@ -62,32 +64,35 @@ spec:
     # liveness restarts came about every 6 minutes.
     - alert: ContainerRestartLoop
       expr: >
-        count_over_time((increase(kube_pod_container_status_restarts_total[30m]) >
-        0)[2h:5m])
+        count_over_time((increase(kube_pod_container_status_restarts_total[30m]) > 0)[2h:5m])
         >= 24
       annotations:
-        message: Container {{ $labels.container }} in {{ $labels.namespace }}/{{ $labels.pod
-          }} has been restarting continuously for 2 hours
+        message: >-
+          Container {{ $labels.container }} in {{ $labels.namespace }}/{{ $labels.pod }}
+          has been restarting continuously for 2 hours
     - alert: Ext4FilesystemErrors
       expr: node_ext4_errors > 0
       annotations:
-        message: 'ext4 on {{ $labels.instance }} {{ $labels.device }} {{ with $labels.pv }}(PV
-          {{ . }}) {{ end }}has recorded {{ $value }} error(s); an aborted journal
-          fails every read and write while the mount still shows rw. Unmount it (for
-          a PV, scale its workload to 0), run e2fsck on the device, then mount it
-          again; only e2fsck clears the count'
+        message: >-
+          ext4 on {{ $labels.instance }} {{ $labels.device }}
+          {{ with $labels.pv }}(PV {{ . }}) {{ end }}has recorded {{ $value }} error(s);
+          an aborted journal fails every read and write while the mount still shows rw.
+          Unmount it (for a PV, scale its workload to 0), run e2fsck on the device,
+          then mount it again; only e2fsck clears the count
     - alert: AptUpgradesPending
       expr: sum by (instance) (apt_upgrades_pending{origin=~".*Debian:.*"}) > 0
       for: 10d
       annotations:
-        message: '{{ $labels.instance }} has had {{ $value }} Debian upgrade(s) pending
-          for more than 10 days'
+        message: >-
+          {{ $labels.instance }} has had {{ $value }} Debian upgrade(s)
+          pending for more than 10 days
     - alert: AptPackageListsStale
       expr: time() - apt_package_cache_timestamp_seconds > 3 * 86400
       for: 1d
       annotations:
-        message: '{{ $labels.instance }} has not refreshed its apt package lists in
-          more than 3 days'
+        message: >-
+          {{ $labels.instance }} has not refreshed its apt package lists
+          in more than 3 days
     - alert: NodeRebootRequired
       expr: node_reboot_required == 1
       for: 10d

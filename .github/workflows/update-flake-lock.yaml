@@ -44,8 +44,7 @@ jobs:
         GH_TOKEN: ${{ secrets.PAT }}
 
     - name: Update flake.lock
-      if: steps.check-day.outputs.is_monday == 'true' || steps.check-pr.outputs.existing_pr
-        == 'true'
+      if: steps.check-day.outputs.is_monday == 'true' || steps.check-pr.outputs.existing_pr == 'true'
       uses: DeterminateSystems/update-flake-lock@da03c0f078bc4b2c37ee4f7e072d34bf8f188bb3  # v29
       id: update-flake-lock
       with:

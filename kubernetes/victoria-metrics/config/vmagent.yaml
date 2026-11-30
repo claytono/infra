@@ -235,8 +235,7 @@
   - source_labels: [__meta_kubernetes_namespace]
     action: keep
     regex: metallb-system
-  - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name, __meta_kubernetes_pod_label_app_kubernetes_io_instance,
-      __meta_kubernetes_pod_label_app_kubernetes_io_component]
+  - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name, __meta_kubernetes_pod_label_app_kubernetes_io_instance, __meta_kubernetes_pod_label_app_kubernetes_io_component]
     action: keep
     regex: metallb;metallb;(controller|speaker)
   - source_labels: [__meta_kubernetes_pod_phase]

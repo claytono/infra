@@ -40,8 +40,7 @@ jobs:
           --scan-root "$GITHUB_WORKSPACE"
 
     - name: Connect to Tailscale
-      if: github.event_name == 'workflow_dispatch' || steps.detect.outputs.apps !=
-        ''
+      if: github.event_name == 'workflow_dispatch' || steps.detect.outputs.apps != ''
       uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c  # v4.4.0
       with:
         oauth-client-id: ${{ secrets.TAILSCALE_OAUTH_CLIENT_ID }}
@@ -50,16 +49,14 @@ jobs:
         use-cache: true
 
     - name: Cache ArgoCD CLI
-      if: github.event_name == 'workflow_dispatch' || steps.detect.outputs.apps !=
-        ''
+      if: github.event_name == 'workflow_dispatch' || steps.detect.outputs.apps != ''
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
       with:
         path: ${{ github.workspace }}/.cache/argocd/cli
         key: argocd-cli-${{ runner.os }}-v1
 
     - name: Install ArgoCD CLI
-      if: github.event_name == 'workflow_dispatch' || steps.detect.outputs.apps !=
-        ''
+      if: github.event_name == 'workflow_dispatch' || steps.detect.outputs.apps != ''
       run: |
         set -euo pipefail
         CACHE="${GITHUB_WORKSPACE}/.cache/argocd"

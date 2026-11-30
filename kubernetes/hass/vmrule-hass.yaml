@@ -19,14 +19,12 @@ spec:
       expr: >
         (hass_sensor_voltage_v{entity=~"sensor.*(soil|rain).*battery.*"} <= 1.2)
         or
-        ((hass_sensor_voltage_mv{entity=~"sensor.*(soil|rain).*battery.*"} / 1000)
-        <= 1.2)
+        ((hass_sensor_voltage_mv{entity=~"sensor.*(soil|rain).*battery.*"} / 1000) <= 1.2)
       for: 1h
       annotations:
         message: '{{ $labels.friendly_name }} is at {{ $value }}V - replace battery'
     - alert: Outdoor_Sensor_Unavailable
-      expr: hass_entity_available{entity=~"sensor.*(soil.*moisture|rain_meter).*"}
-        == 0
+      expr: hass_entity_available{entity=~"sensor.*(soil.*moisture|rain_meter).*"} == 0
       for: 1d
       annotations:
         message: '{{ $labels.friendly_name }} has stopped reporting'

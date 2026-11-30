@@ -6,3 +6,5 @@ preserve_quotes = true
 whitelines = 1
 section_whitelines = 1
 sequence_style = "keep_style"
+# Effectively disables line wrapping; long lines are left as written.
+line_length = 100000
