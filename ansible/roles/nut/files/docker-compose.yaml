@@ -2,7 +2,7 @@
 services:
   nut_webgui:
     # renovate: datasource=docker
-    image: ghcr.io/superioone/nut_webgui:0.10.5@sha256:ba1be812b61392f9c9caa6e23e40382df34341118b79c0619bbfe23426bda9f5
+    image: ghcr.io/superioone/nut_webgui:0.10.6@sha256:edc434cef2bd0ad09ce1206b43801d7c2bc5a38555f0c53bd051d3779f8747c0
     restart: unless-stopped
     env_file:
       - nut_webgui.env
