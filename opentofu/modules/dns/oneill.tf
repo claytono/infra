@@ -64,15 +64,6 @@ resource "cloudflare_dns_record" "oneill_spf" {
   ttl     = 3600
 }
 
-# DKIM TXT record (MessageSystems)
-resource "cloudflare_dns_record" "dkim" {
-  zone_id = cloudflare_zone.oneill_net.id
-  name    = "mesmtp._domainkey.oneill.net"
-  type    = "TXT"
-  content = "\"v=DKIM1; k=rsa; p=MIGfMA0GCSqGSIb3DQEBAQUAA4GNADCBiQKBgQCSWE5uk2EOlSVQ2Z68vMr04EQ5NoC0ki3wIDY3zIXFaEGbPisEJEYsNQ6fbj+d+9sc6kZ079M77S/FNpgZuWDepqZyT5SmzwGMw0RbUPr3F1JvQ9wFVx15P2ssPrFiY1Lv9vskqvanDka5+TDC7oiUd9oFZanF/KVLxMNsRRtStQIDAQAB\""
-  ttl     = 3600
-}
-
 # DKIM CNAMEs (Fastmail)
 resource "cloudflare_dns_record" "dkim_fm1" {
   zone_id = cloudflare_zone.oneill_net.id
@@ -98,6 +89,17 @@ resource "cloudflare_dns_record" "dkim_fm3" {
   ttl     = 3600
 }
 
+# DMARC in monitoring mode. Cloudflare DMARC Management collects the
+# aggregate reports; move to p=quarantine once they show only
+# Fastmail-signed mail.
+resource "cloudflare_dns_record" "oneill_dmarc" {
+  zone_id = cloudflare_zone.oneill_net.id
+  name    = "_dmarc.oneill.net"
+  type    = "TXT"
+  content = "\"v=DMARC1; p=none; rua=mailto:d84449910c83452eaebff2c0b0b67aa4@dmarc-reports.cloudflare.net;\""
+  # Auto, as DMARC Management set it when it added the rua address.
+  ttl = 1
+}
 
 # Bluesky AT Protocol verification
 resource "cloudflare_dns_record" "atproto" {

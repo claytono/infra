@@ -103,6 +103,14 @@ takes precedence over the `*.k.oneill.net` wildcard.
 The deployment uses the `cloudflare-ddns` API token (DNS Write, both zones)
 pulled from 1Password via External Secrets.
 
+## DMARC
+
+Both zones publish a `_dmarc` record from OpenTofu. Cloudflare DMARC Management
+(Email > DMARC Management in the dashboard) collects the aggregate reports. When
+it was enabled it added its own `rua` address to each record and set the TTL to
+Auto; the OpenTofu resources copy both. Keep that `rua` address when changing
+the policy, or the reports stop.
+
 ## ESPHome Device DNS
 
 ESPHome devices get Cloudflare A records on the oneill.net zone. These are
