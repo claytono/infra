@@ -10,7 +10,6 @@ import re
 import subprocess
 import sys
 import tempfile
-import tomllib
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +17,7 @@ import yaml
 
 ESPHOME_DIR = Path(__file__).resolve().parent.parent
 CATALOG_PATH = ESPHOME_DIR / "warning-catalog.yaml"
-YAMLFIX_CONFIG = ESPHOME_DIR.parent / ".yamlfix.toml"
+YAMLLINT_CONFIG = ESPHOME_DIR.parent / ".yamllint"
 ANSI_ESCAPE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 LOG_RECORD = re.compile(r"^(?:DEBUG|INFO|WARNING|ERROR|CRITICAL) ")
 
@@ -28,11 +27,25 @@ class CatalogError(Exception):
 
 
 class CatalogDumper(yaml.SafeDumper):
-    """Render multiline warning messages as readable YAML blocks."""
+    """Render warning messages as readable YAML blocks."""
+
+
+def line_length_limit() -> int:
+    """The line length yamllint enforces, so the catalog passes the lint hook."""
+    config = yaml.safe_load(YAMLLINT_CONFIG.read_text())
+    return config["rules"]["line-length"]["max"]
 
 
 def represent_string(dumper: yaml.SafeDumper, value: str) -> yaml.Node:
-    style = "|" if "\n" in value else None
+    # Fold any message with a line too long for the width: a folded block
+    # wraps it at spaces and loads back unchanged, line breaks included. Keep
+    # other multiline messages literal, as logged.
+    if any(len(line) > dumper.best_width for line in value.split("\n")):
+        style = ">"
+    elif "\n" in value:
+        style = "|"
+    else:
+        style = None
     return dumper.represent_scalar("tag:yaml.org,2002:str", value, style=style)
 
 
@@ -132,8 +145,9 @@ def dump_yaml(document: dict[str, Any], *, explicit_start: bool = False) -> str:
         default_flow_style=False,
         explicit_start=explicit_start,
         sort_keys=False,
-        # Use yamlfix's line length so the yamlfix hook leaves the catalog alone.
-        width=tomllib.loads(YAMLFIX_CONFIG.read_text())["line_length"],
+        # PyYAML breaks at the first space past the width, so leave room for the
+        # indentation and for the word that crosses it.
+        width=line_length_limit() - 30,
     )
 
 

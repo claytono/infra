@@ -51,11 +51,13 @@ jobs:
         token: ${{ secrets.PAT }}
         pr-title: Update Nix flake inputs
         pr-body: |
-          Automated changes by the [update-flake-lock](https://github.com/DeterminateSystems/update-flake-lock) GitHub Action.
+          Automated changes by the [update-flake-lock][action] GitHub Action.
 
           ```
           {{ env.GIT_COMMIT_MESSAGE }}
           ```
+
+          [action]: https://github.com/DeterminateSystems/update-flake-lock
 
     - name: Label and enable automerge
       if: steps.update-flake-lock.outputs.pull-request-number != ''

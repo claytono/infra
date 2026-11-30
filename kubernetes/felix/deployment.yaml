@@ -92,7 +92,8 @@ spec:
             @anthropic-ai/claude-code@latest ||
             echo "Claude Code install failed; keeping the existing version"
           /opt/data/claude-code/node_modules/.bin/claude --version ||
-            echo "ERROR: Claude Code is not installed; the Claude subscription provider will fail until a later start installs it"
+            echo "ERROR: Claude Code is not installed; the Claude subscription provider" \
+              "will fail until a later start installs it"
         env:
         - name: npm_config_cache
           value: /tmp/npm-cache
