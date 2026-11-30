@@ -62,7 +62,9 @@ jobs:
 
     - name: Run esphome-all compile (shard ${{ matrix.shard_index }}/${{ matrix.shard_total }})
       working-directory: esphome
-      run: nix develop ..#default --command ./scripts/esphome-all compile -j 1 --shard ${{ matrix.shard_index }}/${{ matrix.shard_total }}
+      run: |-
+        nix develop ..#default --command ./scripts/esphome-all compile -j 1 \
+          --shard ${{ matrix.shard_index }}/${{ matrix.shard_total }}
 
     - name: Check ESPHome warning catalog
       if: hashFiles('esphome/logs/*.status') != ''

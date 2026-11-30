@@ -290,13 +290,15 @@ jobs:
           ```
           Then use that date in the search:
           ```bash
-          gh pr list --label renovate --state closed --search "closed:>YYYY-MM-DD" --json number,title,closedAt --limit 100
+          gh pr list --label renovate --state closed --search "closed:>YYYY-MM-DD" \
+            --json number,title,closedAt --limit 100
           ```
 
           This helps detect if we already updated via Renovate. If relevant Renovate PRs exist
           (open or recently closed), include links to them in your output.
 
-          **IMPORTANT:** When you find alternatives mentioned in comments (e.g., "Qui" as alternative to qBittorrent SSO):
+          **IMPORTANT:** When you find alternatives mentioned in comments
+          (e.g., "Qui" as alternative to qBittorrent SSO):
           - Search this repo: `grep -r "alternative-name" kubernetes/ ansible/`
           - Check if it's already deployed - this changes the recommendation
           - If deployed, the issue may be actionable NOW rather than blocked
@@ -309,7 +311,9 @@ jobs:
 
           **Search for recent upstream issues:** The linked issue may be outdated. Check for newer issues:
           ```bash
-          gh issue list --repo <upstream-repo> --search "keyword created:>$(date -u -d '30 days ago' +%Y-%m-%d)" --json number,title,createdAt --limit 10
+          gh issue list --repo <upstream-repo> \
+            --search "keyword created:>$(date -u -d '30 days ago' +%Y-%m-%d)" \
+            --json number,title,createdAt --limit 10
           ```
           Recent issues may have better context, workarounds, or show the problem persists.
 
@@ -341,7 +345,8 @@ jobs:
           ## STEP 6: OUTPUT FORMAT
 
           Write your triage result to `/tmp/triage-result.json` with this structure.
-          After writing the file, output the comment_body content as readable markdown text so it's easy to review in the logs.
+          After writing the file, output the comment_body content as readable markdown text
+          so it's easy to review in the logs.
 
           ```json
           {

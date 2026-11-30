@@ -36,5 +36,16 @@ spec:
               name: mqtt-log
               key: password
         command: [/usr/bin/mosquitto_sub]
-        args: [-h, mosquitto, -t, '#', -v, -u, $(MQTT_USERNAME), -P, $(MQTT_PASSWORD), -F, '{"timestamp":"%I","topic":"%t","message":"%p"}']
+        args:
+        - -h
+        - mosquitto
+        - -t
+        - '#'
+        - -v
+        - -u
+        - $(MQTT_USERNAME)
+        - -P
+        - $(MQTT_PASSWORD)
+        - -F
+        - '{"timestamp":"%I","topic":"%t","message":"%p"}'
         imagePullPolicy: IfNotPresent

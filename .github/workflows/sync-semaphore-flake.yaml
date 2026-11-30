@@ -41,7 +41,8 @@ jobs:
         PAT: ${{ secrets.PAT }}
         BRANCH_NAME: ${{ github.event.pull_request.head.ref }}
       run: |-
-        { echo "# DO NOT EDIT - This is a copy. Edit the original in the repo root."; cat flake.nix; } > kubernetes/semaphore/nix-flake.nix
+        { echo "# DO NOT EDIT - This is a copy. Edit the original in the repo root."; cat flake.nix; } \
+          > kubernetes/semaphore/nix-flake.nix
         cp flake.lock kubernetes/semaphore/nix-flake.lock
 
         if git diff --quiet kubernetes/semaphore/nix-flake.nix kubernetes/semaphore/nix-flake.lock; then

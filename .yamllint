@@ -3,9 +3,11 @@ extends: default
 
 rules:
   indentation: disable
+  # yamlfix does not wrap (see .yamlfix.toml), so long lines fail here and are
+  # broken by hand. Values with no spaces, such as image digests, can't be.
   line-length:
     max: 120
-    level: warning
+    allow-non-breakable-inline-mappings: true
   trailing-spaces: disable
   new-line-at-end-of-file: enable
   document-start: disable

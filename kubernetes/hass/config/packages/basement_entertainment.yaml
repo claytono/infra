@@ -218,7 +218,9 @@ automation:
       seconds: 1  # Wait to confirm it's not intentional
   condition:
   - condition: template
-    value_template: "{{ states('sensor.hdfury_vrroom_status') | int(-1) != states('sensor.harmony_expected_vrroom_input') | int(-1) }}"
+    value_template: >-
+      {{ states('sensor.hdfury_vrroom_status') | int(-1)
+      != states('sensor.harmony_expected_vrroom_input') | int(-1) }}
   action:
   - condition: template
     value_template: "{{ states('sensor.harmony_expected_vrroom_input') | int != -1 }}"  # Do nothing if input is unknown

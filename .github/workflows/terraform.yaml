@@ -57,7 +57,8 @@ jobs:
     - name: Run terraform checks
       if: steps.changes.outputs.terraform == 'true' || env.ACT == 'true'
       run: |-
-        nix develop --extra-experimental-features 'nix-command flakes' --option sandbox false --command scripts/tofu-lock-all
+        nix develop --extra-experimental-features 'nix-command flakes' --option sandbox false \
+          --command scripts/tofu-lock-all
         # git status also reports lockfiles created for directories that had none.
         stale=$(git status --porcelain --untracked-files=all -- '*.terraform.lock.hcl')
         if [ -n "$stale" ]; then
@@ -66,4 +67,5 @@ jobs:
           echo "::error::OpenTofu lockfiles are stale or missing. Run scripts/tofu-lock-all and commit the result."
           exit 1
         fi
-        nix develop --extra-experimental-features 'nix-command flakes' --option sandbox false --command pre-commit run terraform_validate --all-files
+        nix develop --extra-experimental-features 'nix-command flakes' --option sandbox false \
+          --command pre-commit run terraform_validate --all-files

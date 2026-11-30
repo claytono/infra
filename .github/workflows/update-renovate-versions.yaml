@@ -43,7 +43,7 @@ jobs:
         commit-message: Update Renovate version constraints
         title: Update Renovate version constraints
         body: |
-          This PR updates auto-managed version constraints in `.renovaterc` based on current data from endoflife.date and PyPI.
+          This PR updates auto-managed version constraints in `.renovaterc` from current endoflife.date and PyPI data.
 
           **Rules applied:**
           - **MariaDB**: LTS versions at least 6 months old
