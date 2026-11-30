@@ -235,6 +235,12 @@ expires within the next year, plan to rotate it before then. An expired CA
 breaks whatever it signs; for `front-proxy-ca` that is aggregated APIs such as
 metrics-server.
 
+The renewal includes `/etc/kubernetes/admin.conf` on k1, but not the copy in
+`~/.kube/config` on a workstation. That copy keeps its old certificate, which
+works until it expires a year after it was issued. Refresh it after the upgrade
+by running `scripts/update-kubeconfig` from the repository root, which copies
+the new `admin.conf` from k1 and merges it into `~/.kube/config`.
+
 ## Rollback Plan
 
 If the control plane upgrade fails or is unhealthy:
