@@ -46,13 +46,14 @@ jobs:
 
     - name: Cache pre-commit
       if: env.ACT != 'true' && steps.changes.outputs.terraform == 'true'
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
+      uses: claytono/github-actions/pre-commit-cache@bb6a097bda5506200cd965f95439fed30354c169  # main
       with:
-        path: ~/.cache/pre-commit
-        key: precommit-terraform-${{ hashFiles('.pre-commit-config.yaml') }}
+        # Only the Terraform hooks run here, so this job keeps its own cache. Lint's
+        # cache has every hook and is the best place to start from.
+        prefix: precommit-terraform
         restore-keys: |
-          precommit-terraform-
-          precommit-
+          precommit-terraform-${{ runner.os }}-${{ runner.arch }}-
+          precommit-${{ runner.os }}-${{ runner.arch }}-
 
     - name: Run terraform checks
       if: steps.changes.outputs.terraform == 'true' || env.ACT == 'true'

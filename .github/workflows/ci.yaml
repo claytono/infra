@@ -30,12 +30,7 @@ jobs:
         authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
 
     - name: Cache pre-commit
-      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6
-      with:
-        path: ~/.cache/pre-commit
-        key: precommit-${{ hashFiles('.pre-commit-config.yaml') }}
-        restore-keys: |
-          precommit-
+      uses: claytono/github-actions/pre-commit-cache@bb6a097bda5506200cd965f95439fed30354c169  # main
 
     - name: Run lint on all files
       run: nix develop --command ./scripts/lint --all-files --show-diff-on-failure
