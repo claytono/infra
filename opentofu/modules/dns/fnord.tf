@@ -68,6 +68,18 @@ resource "cloudflare_dns_record" "dkim_fn3_fnord" {
   ttl     = 3600
 }
 
+# DMARC in monitoring mode. Cloudflare DMARC Management collects the
+# aggregate reports; move to p=quarantine once they show only
+# Fastmail-signed mail.
+resource "cloudflare_dns_record" "dmarc_fnord" {
+  zone_id = cloudflare_zone.fnord_net.id
+  name    = "_dmarc.fnord.net"
+  type    = "TXT"
+  content = "\"v=DMARC1; p=none; rua=mailto:045635cb01bc4f5aa16099c158bff554@dmarc-reports.cloudflare.net;\""
+  # Auto, as DMARC Management set it when it added the rua address.
+  ttl = 1
+}
+
 # lucy CNAME
 resource "cloudflare_dns_record" "lucy" {
   zone_id = cloudflare_zone.fnord_net.id
