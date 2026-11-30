@@ -253,12 +253,16 @@ spec:
             value: "16384"
           - name: INFERENCE_ENABLE_AUTO_SUMMARIZATION
             value: "true"
+          - name: INFERENCE_IMAGE_MODEL
+            value: claude-opus-5-5
+          - name: INFERENCE_JOB_TIMEOUT_SEC
+            value: "120"
           - name: INFERENCE_MAX_OUTPUT_TOKENS
-            value: "4096"
+            value: "16000"
           - name: INFERENCE_NUM_WORKERS
             value: "3"
           - name: INFERENCE_TEXT_MODEL
-            value: gpt-5-mini
+            value: claude-opus-5-5
           - name: INFERENCE_USE_MAX_COMPLETION_TOKENS
             value: "true"
           - name: MEILI_ADDR
@@ -273,6 +277,8 @@ spec:
             value: https://auth.k.oneill.net/application/o/karakeep/.well-known/openid-configuration
           - name: OLLAMA_BASE_URL
             value: http://ollama.ollama.svc.cluster.local:11434
+          - name: OPENAI_BASE_URL
+            value: https://api.anthropic.com/v1/
           - name: SEARCH_NUM_WORKERS
             value: "3"
           envFrom:
