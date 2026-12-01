@@ -58,7 +58,7 @@ spec:
           readOnly: true
       containers:
       - name: msgvault
-        image: ghcr.io/kenn-io/msgvault:0.23.0@sha256:1807039e4da90709eba0a51a7515b1fb8e1eef1e80a3a39b2b10ae9a6b5b620e
+        image: ghcr.io/kenn-io/msgvault:0.25.0@sha256:6fd48b442d47a90d80b1e53216ef01d67d5a939fb5ed56fa3b94b05681a089b9
         imagePullPolicy: IfNotPresent
         env:
         - name: MSGVAULT_API_KEY
