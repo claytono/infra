@@ -11,10 +11,10 @@ metadata:
     release: "reloader"
     app.kubernetes.io/name: reloader
     app.kubernetes.io/instance: "reloader"
-    chart: "reloader-2.2.19"
+    chart: "reloader-2.2.20"
     heritage: "Helm"
     app.kubernetes.io/managed-by: "Helm"
-    app.kubernetes.io/version: "v1.4.23"
+    app.kubernetes.io/version: "v1.4.24"
   name: reloader-metadata-role
   namespace: default
 rules:
