@@ -24,7 +24,7 @@ spec:
         emptyDir: {}
       containers:
       - name: pve-exporter
-        image: ghcr.io/prometheus-pve/prometheus-pve-exporter:3.11.0@sha256:290756c34fd13e1d9972b8e64344d49a15ab99dd0053b29d9716f1ca4ae4c069
+        image: ghcr.io/prometheus-pve/prometheus-pve-exporter:3.12.0@sha256:e49466559449074596e762dd09c9a76c9be9b6a1ffacf7bc8ceb827169cb180e
         ports:
         - containerPort: 9221
         volumeMounts:
