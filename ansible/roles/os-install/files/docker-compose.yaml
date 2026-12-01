@@ -33,7 +33,7 @@ services:
 
   proxmox-answer:
     # renovate: datasource=docker
-    image: ghcr.io/astral-sh/uv:python3.14-trixie-slim@sha256:b093dbbd7963c765325ecdf866d42915f5327e135569f9dae9c77cac63559bf2
+    image: ghcr.io/astral-sh/uv:python3.15-trixie-slim@sha256:3ee10471b12b57f6f86d03f68c44fbd4bb8d5540efa25ab3b89159e1216b1a70
     restart: unless-stopped
     user: "65534:65534"
     command: ["python3", "-u", "/app/proxmox-answer-server.py"]
