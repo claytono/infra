@@ -20,7 +20,7 @@ spec:
             runAsUser: 1000
           containers:
           - name: acme-sh
-            image: neilpang/acme.sh:3.1.5@sha256:05a6a9e0276e148b3671c9f599bab098559a2d2a09e5811d44db9fe1da87d416
+            image: neilpang/acme.sh:3.1.6@sha256:fd072646a6acf330795e63ff231ec9fd65d80ca00ddaa83ca10617ab7fd48a9b
             command: [/bin/sh, /scripts/acme-renew.sh]
             securityContext:
               allowPrivilegeEscalation: false
