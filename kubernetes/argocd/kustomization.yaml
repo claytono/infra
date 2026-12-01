@@ -24,6 +24,7 @@ resources:
 - helm/templates/argocd-application-controller/clusterrolebinding.yaml
 - helm/templates/argocd-application-controller/role.yaml
 - helm/templates/argocd-application-controller/rolebinding.yaml
+- helm/templates/argocd-application-controller/service.yaml
 - helm/templates/argocd-application-controller/serviceaccount.yaml
 - helm/templates/argocd-application-controller/statefulset.yaml
 - helm/templates/argocd-applicationset/deployment.yaml

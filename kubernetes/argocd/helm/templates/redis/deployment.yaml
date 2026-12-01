@@ -11,7 +11,7 @@ metadata:
     app.kubernetes.io/component: redis
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: argocd
-    app.kubernetes.io/version: "v3.5.6"
+    app.kubernetes.io/version: "v3.6.1"
 spec:
   replicas: 1
   revisionHistoryLimit: 3
@@ -21,12 +21,12 @@ spec:
   template:
     metadata:
       labels:
-        app.kubernetes.io/name: argocd-redis
-        app.kubernetes.io/instance: argocd
         app.kubernetes.io/component: redis
+        app.kubernetes.io/instance: argocd
         app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: argocd-redis
         app.kubernetes.io/part-of: argocd
-        app.kubernetes.io/version: "v3.5.6"
+        app.kubernetes.io/version: v3.6.1
     spec:
       securityContext:
         runAsNonRoot: true
