@@ -22,10 +22,6 @@ terraform {
       source  = "goauthentik/authentik"
       version = "~> 2026.8.0"
     }
-    openai = {
-      source  = "registry.terraform.io/mkdev-me/openai"
-      version = "~> 2.0"
-    }
     unifi = {
       source  = "filipowm/unifi"
       version = "~> 1.0"
@@ -84,10 +80,6 @@ provider "tailscale" {
 
 provider "github" {
   token = local.github_token
-}
-
-provider "openai" {
-  admin_key = local.openai_api_key
 }
 
 provider "unifi" {

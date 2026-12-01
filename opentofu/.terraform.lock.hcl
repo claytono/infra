@@ -429,22 +429,3 @@ provider "registry.opentofu.org/vultr/vultr" {
     "zh:e8ce822a840434ad263526dab46460b38c9adaf9af71667921fc5817fd00685f",
   ]
 }
-
-provider "registry.terraform.io/mkdev-me/openai" {
-  version     = "2.3.0"
-  constraints = "~> 2.0"
-  hashes = [
-    "h1:9P1rRX7wZXMFJZtJ1b25H0VQmZfndFg903wuHFA/orc=",
-    "h1:XVOH6utKLVDZgZruByzjolIhzcmGSjzf/iHbzn7x4a4=",
-    "h1:XVbDIcPXB27sTtbwSu2q08/cO6bos/1OuW2kanqQxuA=",
-    "h1:ZXITWxouyzqhaYGp9n/P5+nIfvmAYBcDfXSksfXs/Lo=",
-    "h1:l522UVi71EQavbVLiHqTRJjDZRHocL0ruoDFkb51B+4=",
-    "h1:wH34UcDT+6bWnNYu1nGTK3djyNvxuvT8JnMqTSGcSpw=",
-    "zh:407cc578d158361d0354aa5f3b2307a1dd211f3ac281b22941e6223ddc6f5267",
-    "zh:49a5c518dc5691f5fbde2e69d7898159da14b6e2da9ea67f001546e3a1f01c88",
-    "zh:69d5ca410be52af398193d658ba56b9aa7d707034f64926fe9f9e3d1a40c7cd3",
-    "zh:7e02bb81c2cdd9b5d2fac663490ca16c8c12056d06171e69fe333a9c95dda925",
-    "zh:95bca0b1c3a5cb4858af020b489da9fb26a500c2b86a942ce0a62ec591904d8b",
-    "zh:c7cb6067d5236617105e24eb635a4065ec36d7518333fe7e6f2eed309f5a16ca",
-  ]
-}
