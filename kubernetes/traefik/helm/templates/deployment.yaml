@@ -8,7 +8,7 @@ metadata:
   labels:
     app.kubernetes.io/name: traefik
     app.kubernetes.io/instance: traefik-traefik
-    app.kubernetes.io/version: "v3.7.17"
+    app.kubernetes.io/version: "v3.7.18"
     app.kubernetes.io/managed-by: Helm
   annotations:
 spec:
@@ -34,7 +34,7 @@ spec:
         app.kubernetes.io/instance: traefik-traefik
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: traefik
-        app.kubernetes.io/version: v3.7.17
+        app.kubernetes.io/version: v3.7.18
     spec:
       affinity:
         nodeAffinity:
@@ -73,7 +73,9 @@ spec:
         - --entryPoints.web.http.redirections.entryPoint.to=:443
         - --entryPoints.web.http.redirections.entryPoint.scheme=https
         - --entryPoints.web.http.redirections.entryPoint.permanent=true
+        - --entryPoints.web.transport.lifeCycle.requestAcceptGraceTimeout=5s
         - --entryPoints.websecure.http.tls=true
+        - --entryPoints.websecure.transport.lifeCycle.requestAcceptGraceTimeout=5s
         - --log.level=INFO
         - --accesslog
         - --accesslog.format=json
@@ -88,7 +90,7 @@ spec:
               fieldPath: metadata.namespace
         - name: USER
           value: traefik
-        image: docker.io/traefik:v3.7.17
+        image: docker.io/traefik:v3.7.18
         imagePullPolicy: IfNotPresent
         lifecycle: null
         livenessProbe:
