@@ -32,6 +32,31 @@ spec:
   # config reads its passwords and tokens.
   secrets:
   - vmagent-scrape-credentials
+  # Home Assistant pushes its state changes here as InfluxDB line protocol,
+  # with ?db=hass (kubernetes/hass/config/configuration.yaml). Each field
+  # becomes a metric: ha_value for the state and ha_<attribute> for each
+  # numeric attribute. Text states (ha_state) and text attributes
+  # (ha_<attribute>_str) can't be stored as numbers, so VictoriaMetrics
+  # would keep them as meaningless zeros; drop them. The db label only
+  # says the data came from HA, which the ha_ prefix already shows. Anything
+  # from HA without the ha_ prefix means HA is running without its YAML
+  # options, so drop that too.
+  inlineRelabelConfig:
+  - if: '{db="hass", __name__=~"ha_state|ha_.+_str"}'
+    action: drop
+  - if: '{db="hass", __name__!~"ha_.+"}'
+    action: drop
+  # HA sends "off" as 0 but drops words like "heat", "idle" or "auto" to the
+  # text state, so for these domains ha_value only has points while the
+  # entity is off, and graphs would show off when it is not. Their numeric
+  # attributes (setpoints, volume) are kept.
+  - if: >-
+      {db="hass", __name__="ha_value",
+      domain=~"climate|media_player|water_heater|vacuum|lawn_mower|alarm_control_panel|select|input_select"}
+    action: drop
+  - if: '{db="hass"}'
+    action: labeldrop
+    regex: db
   remoteWrite:
   - url: http://victoria-metrics:8428/api/v1/write
   remoteWriteSettings:
