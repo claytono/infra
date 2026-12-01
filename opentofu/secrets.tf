@@ -64,12 +64,6 @@ data "onepassword_item" "cachix_auth_token" {
   title = "cachix-auth-token"
 }
 
-# OpenAI admin API key from 1Password (for managing API keys)
-ephemeral "onepassword_item" "openai_admin_api" {
-  vault = data.onepassword_vault.infra.uuid
-  title = "terraform-openai-admin-key"
-}
-
 locals {
   resticprofile_rclone_fields = merge([
     for _, sec in data.onepassword_item.resticprofile_rclone.section_map : {
@@ -135,9 +129,6 @@ locals {
 
   # GitHub token for managing repository secrets
   github_token = ephemeral.onepassword_item.github_opentofu.password
-
-  # OpenAI admin API key for managing API keys
-  openai_api_key = ephemeral.onepassword_item.openai_admin_api.password
 }
 
 # Authentik credentials from 1Password (used to configure provider)
