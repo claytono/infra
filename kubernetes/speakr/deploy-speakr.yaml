@@ -27,7 +27,7 @@ spec:
     spec:
       containers:
       - name: speakr
-        image: learnedmachine/speakr:0.10.19-alpha@sha256:6eb997cc98920adba980144abfb607b03a1a1dacbc629b70a19456ae3ac5b7b2
+        image: learnedmachine/speakr:0.10.23-alpha@sha256:304f3cb67dc2dda6119c909b6cdcaf37d09f4afa4a3b0eae09551c3b099f3ca3
         ports:
         - name: http
           containerPort: 8899
