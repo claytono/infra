@@ -9,7 +9,7 @@ commonAnnotations:
 
 images:
 - name: ghcr.io/immich-app/immich-server
-  newTag: v3.2.2@sha256:79cc1623323d5894922686d8743b4780181428f98eecbfb58ce12c41ef02d1ea
+  newTag: v3.4.1@sha256:7c489add298fc2f92cda4c777de6462aa206877e04087b815f62c7664af0b53b
 - name: ghcr.io/immich-app/immich-machine-learning
   newTag: v3.2.2-cuda@sha256:38001e84ce46206e9e019d8ee7f567bf55914f019dff8f6a70d02fd93bb14073
 
