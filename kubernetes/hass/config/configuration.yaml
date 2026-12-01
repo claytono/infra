@@ -17,6 +17,31 @@ recorder:
 prometheus:
   namespace: hass
 
+# Pushes every state change, with its own timestamp, to vmagent, which
+# stores the state as ha_value{entity_id, domain, ...} and each numeric
+# attribute as ha_<attribute> in VictoriaMetrics (see
+# kubernetes/victoria-metrics/vmagent-vmagent.yaml). The connection itself
+# (InfluxDB v1, vmagent's in-cluster URL on port 8429, database hass) is a
+# config entry made in the UI; YAML holds only the options, which HA reads
+# on every setup.
+influxdb:
+  max_retries: 3
+  override_measurement: ha
+  # friendly_name matches the label on the scraped hass_* metrics. Renaming
+  # an entity starts a new series; the old one stops receiving points.
+  tags_attributes:
+  - friendly_name
+  - unit_of_measurement
+  - device_class
+  # When a text attribute contains digits, HA also sends the digits as a
+  # number: "mdi:battery-60" becomes 60, a timestamp becomes a 20-digit
+  # number. These are the common HA attributes where that number means
+  # nothing. Missing one only adds a junk series; nothing is lost.
+  ignore_attributes:
+  - icon
+  - last_triggered
+  - access_token
+
 twilio:
   account_sid: !secret twilio_account_sid
   auth_token: !secret twilio_auth_token
