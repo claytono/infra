@@ -1,0 +1,28 @@
+#!/bin/sh
+{{ ansible_managed | comment }}
+# Prints, for each usbhid-ups driver, how many times it failed to reach
+# its UPS over USB in the last two minutes, in the node_exporter textfile
+# format. When a UPS drops off USB and comes back under a new device
+# number, NUT 2.8.1's driver keeps its handle to the old device, logs
+# "No such device" every two seconds and keeps serving its last readings
+# as if they were current. upsd never marks them stale, so upsmon's
+# COMMBAD notice never fires and a power cut on that UPS goes unnoticed.
+set -eu
+
+# Without read access to the system journal, journalctl exits 0 and
+# prints nothing, which would publish a count of zero for every driver.
+if [ -z "$(journalctl -q -n 1 --system -o cat)" ]; then
+	echo 'cannot read the system journal' >&2
+	exit 1
+fi
+
+echo '# HELP nut_driver_device_errors "No such device" errors a NUT driver logged in the last two minutes.'
+echo '# TYPE nut_driver_device_errors gauge'
+for ups in {{ nut_ups | selectattr('driver', 'equalto', 'usbhid-ups') | map(attribute='name') | join(' ') }}; do
+	# Read the journal in its own assignment so set -e stops the script
+	# if journalctl fails, instead of publishing a count of zero.
+	log=$(journalctl -q -o cat -u "nut-driver@${ups}.service" --since -2min)
+	# grep -c prints 0 and exits 1 when nothing matches.
+	count=$(printf '%s\n' "$log" | grep -c 'No such device' || true)
+	printf 'nut_driver_device_errors{ups="%s"} %s\n' "$ups" "$count"
+done

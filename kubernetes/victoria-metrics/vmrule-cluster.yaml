@@ -88,6 +88,30 @@ spec:
           an aborted journal fails every read and write while the mount still shows rw.
           Unmount it (for a PV, scale its workload to 0), run e2fsck on the device,
           then mount it again; only e2fsck clears the count
+    # A NUT driver that loses its UPS on USB keeps serving the last readings,
+    # so upsd, Home Assistant and upsmon all look normal and a power cut on
+    # that UPS would go unnoticed. Restarting the driver reconnects it.
+    - alert: NutDriverLostUps
+      expr: nut_driver_device_errors > 0
+      for: 5m
+      annotations:
+        message: >-
+          The NUT driver for {{ $labels.ups }} on {{ $labels.instance }} has lost
+          its UPS on USB and is serving stale readings; restart it with
+          systemctl restart nut-driver@{{ $labels.ups }}
+    # NutDriverLostUps can only fire while its metric is current. If the
+    # timer on the NUT server stops or its script fails, node_exporter
+    # keeps serving the last nut.prom, so alert when it is stale or gone.
+    - alert: NutDriverMetricsStale
+      expr: >
+        (time() - node_textfile_mtime_seconds{file="/var/lib/node_exporter/textfile_collector/nut.prom"} > 300)
+        or absent(node_textfile_mtime_seconds{file="/var/lib/node_exporter/textfile_collector/nut.prom"})
+      for: 5m
+      annotations:
+        message: >-
+          The NUT driver metrics on the NUT server are stale or missing, so
+          NutDriverLostUps cannot fire; check
+          systemctl status nut-driver-metrics.service
     - alert: AptUpgradesPending
       expr: sum by (instance) (apt_upgrades_pending{origin=~".*Debian:.*"}) > 0
       for: 10d

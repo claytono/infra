@@ -114,6 +114,47 @@
     - nut_ups | selectattr('driver', 'equalto', 'usbhid-ups') | list | length > 0
   tags: nut
 
+- name: Install NUT driver metrics script
+  ansible.builtin.template:
+    src: nut-driver-metrics.sh.j2
+    dest: /usr/local/sbin/nut-driver-metrics
+    owner: root
+    group: root
+    mode: "0755"
+  when:
+    - nut_enabled | default(false) | bool
+    - node_exporter_enabled | default(false) | bool
+    - nut_ups | selectattr('driver', 'equalto', 'usbhid-ups') | list | length > 0
+  tags: nut
+
+- name: Install NUT driver metrics service and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - nut-driver-metrics.service
+    - nut-driver-metrics.timer
+  when:
+    - nut_enabled | default(false) | bool
+    - node_exporter_enabled | default(false) | bool
+    - nut_ups | selectattr('driver', 'equalto', 'usbhid-ups') | list | length > 0
+  tags: nut
+
+- name: Enable NUT driver metrics timer
+  ansible.builtin.systemd:
+    name: nut-driver-metrics.timer
+    enabled: true
+    state: started
+    daemon_reload: true
+  when:
+    - nut_enabled | default(false) | bool
+    - node_exporter_enabled | default(false) | bool
+    - nut_ups | selectattr('driver', 'equalto', 'usbhid-ups') | list | length > 0
+  tags: nut
+
 - name: Stop nut services if disabled
   ansible.builtin.service:
     name: "{{ item }}"
