@@ -2,22 +2,91 @@
 # H2D Ben2Box activated-carbon filter control
 #
 # The Ben2Box filters air drawn from the H2D's enclosure. Run the fan when
-# all three are true:
+# all five are true:
 #   - airduct_mode == 'heating' -- vents physically closed, chamber sealed
 #     (per Bambu's H2 Series Cooling Fan System wiki page). The H2D does not
 #     automatically switch back to 'cooling' after a print, so this stays
 #     true through the chamber cooldown.
 #   - enclosure_door == 'off' -- HA door device_class: off = closed. If the
 #     door is open fumes bypass the Ben2Box intake path anyway.
-#   - chamber_temperature >= 30 degC -- bounds post-print runtime. Chamber
-#     outgassing drops to ~zero as it approaches ambient; this lets the fan
-#     scrub while the chamber is still warm, then stop on its own.
+#   - chamber_temperature >= 30 degC -- outgassing drops to ~zero as the
+#     chamber approaches ambient.
+#   - the print window is open: a print is preparing, running or paused, or
+#     stopped less than 30 minutes ago. Thirty minutes clears the VOCs left
+#     in the chamber; without this cap the fan ran 2.5-3.5 h after each
+#     print while the chamber crept from 35 degC down to 30 degC.
+#   - the print has not been in cooling mode. A PLA print runs with the vents
+#     open and needs no filtering, but the H2D switches the airduct to
+#     'heating' about three minutes before such a print finishes, which
+#     would otherwise start the fan for the rest of the print window. The
+#     cooling-print sensor turns on whenever the airduct switches to
+#     cooling and is re-read once each new print has run for a minute.
 #
 # A speed set by hand lasts while the fan stays on, including across
 # back-to-back prints. Opening the door pauses the fan and closing it
 # resumes at whatever speed it had: ESPHome keeps the fan's last speed while
 # it is off and reuses it when turned on without one. Any other start from
 # off runs the fan at 100%.
+
+template:
+
+- binary_sensor:
+  - name: H2D Ben2Box print window
+    unique_id: h2d_ben2box_print_window
+    state: >
+      {{ is_state('sensor.h2d_0948ad570200807_print_status',
+                  ['prepare', 'running', 'pause']) }}
+    delay_off:
+      minutes: 30
+
+- trigger:
+  # A new print starts from 'prepare', or goes straight to 'running' from a
+  # finished or failed state. Resuming a pause or reconnecting is not a new
+  # print.
+  - platform: state
+    entity_id: sensor.h2d_0948ad570200807_print_status
+    to:
+    - prepare
+    - running
+    not_from:
+    - prepare
+    - pause
+    - unavailable
+    - unknown
+    - offline
+    id: start
+  # Re-read the mode once a new print has been running for a minute: the
+  # H2D sets the airduct about ten seconds into a print, and until then it
+  # still shows the previous print's mode, which for a PLA print is
+  # 'heating' from its last minutes. A pause or reconnect cancels the
+  # minute, so any later full minute of running does the pending check.
+  # Once done, later minutes leave the state alone, so a reconnect near
+  # the end of a PLA print cannot clear it.
+  - platform: state
+    entity_id: sensor.h2d_0948ad570200807_print_status
+    to: running
+    for:
+      minutes: 1
+    id: settled
+  - platform: state
+    entity_id: sensor.h2d_0948ad570200807_airduct_mode
+    to: cooling
+    id: cooling
+  binary_sensor:
+  - name: H2D Ben2Box cooling print
+    unique_id: h2d_ben2box_cooling_print
+    state: >-
+      {%- if trigger.id == 'cooling' -%}
+        true
+      {%- elif trigger.id == 'settled' and this.attributes.pending | default(false) | bool(false) -%}
+        {{ is_state('sensor.h2d_0948ad570200807_airduct_mode', 'cooling') }}
+      {%- else -%}
+        {{ this.state == 'on' }}
+      {%- endif -%}
+    attributes:
+      pending: >-
+        {{ trigger.id == 'start'
+           or (trigger.id != 'settled' and this.attributes.pending | default(false) | bool(false)) }}
 
 automation:
 - alias: Turn on H2D Ben2Box fan when chamber is sealed and warm
@@ -32,6 +101,12 @@ automation:
   - platform: numeric_state
     entity_id: sensor.h2d_0948ad570200807_chamber_temperature
     above: 30
+  - platform: state
+    entity_id: binary_sensor.h2d_ben2box_print_window
+    to: 'on'
+  - platform: state
+    entity_id: binary_sensor.h2d_ben2box_cooling_print
+    to: 'off'
   condition:
   - condition: state
     entity_id: sensor.h2d_0948ad570200807_airduct_mode
@@ -42,6 +117,15 @@ automation:
   - condition: numeric_state
     entity_id: sensor.h2d_0948ad570200807_chamber_temperature
     above: 30
+  - condition: state
+    entity_id: binary_sensor.h2d_ben2box_print_window
+    state: 'on'
+  # 'unknown' until the first print after this sensor was created
+  - condition: not
+    conditions:
+    - condition: state
+      entity_id: binary_sensor.h2d_ben2box_cooling_print
+      state: 'on'
   action:
   - choose:
     - conditions:
@@ -64,7 +148,9 @@ automation:
 
 - alias: Turn off H2D Ben2Box fan when chamber is unsealed or cool
   id: h2d_ben2box_fan_off
-  description: Stop filter when vents open, door opens, or chamber drops below 30C
+  description: >-
+    Stop filter when vents open, door opens, chamber drops below 30C, the
+    print stopped 30 minutes ago, or the print is a cooling-mode print
   trigger:
   - platform: state
     entity_id:
@@ -73,11 +159,19 @@ automation:
   - platform: numeric_state
     entity_id: sensor.h2d_0948ad570200807_chamber_temperature
     below: 30
+  - platform: state
+    entity_id: binary_sensor.h2d_ben2box_print_window
+    to: 'off'
+  - platform: state
+    entity_id: binary_sensor.h2d_ben2box_cooling_print
+    to: 'on'
   condition: >
     {{ not (is_state('sensor.h2d_0948ad570200807_airduct_mode', 'heating')
             and is_state('binary_sensor.h2d_0948ad570200807_enclosure_door', 'off')
             and (states('sensor.h2d_0948ad570200807_chamber_temperature') | float(0))
-    >= 30) }}
+                >= 30
+            and is_state('binary_sensor.h2d_ben2box_print_window', 'on')
+            and not is_state('binary_sensor.h2d_ben2box_cooling_print', 'on')) }}
   action:
   - service: fan.turn_off
     target:
