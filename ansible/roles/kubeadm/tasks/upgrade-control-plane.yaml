@@ -144,6 +144,10 @@
     - name: "Upgrade: cordon the control plane"
       ansible.builtin.include_tasks: upgrade-cordon.yaml
 
+    # Pruned here, just before the apply writes the next backup.
+    - name: "Upgrade: prune kubeadm's earlier upgrade backups"
+      ansible.builtin.include_tasks: upgrade-prune-backups.yaml
+
     - name: "Upgrade: apply the new control plane version"
       ansible.builtin.command:
         argv: [kubeadm, upgrade, apply, "v{{ kubernetes_version }}", --yes]
