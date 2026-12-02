@@ -1,0 +1,11 @@
+{{ ansible_managed | comment }}
+[Unit]
+Description=Write NUT driver USB error counts for the node_exporter textfile collector
+
+[Service]
+Type=oneshot
+User=node_exporter
+Group=node_exporter
+# Reading the drivers' journal needs the systemd-journal group.
+SupplementaryGroups=systemd-journal
+ExecStart=/bin/sh -c '/usr/local/sbin/nut-driver-metrics >/var/lib/node_exporter/textfile_collector/nut.prom.tmp && mv /var/lib/node_exporter/textfile_collector/nut.prom.tmp /var/lib/node_exporter/textfile_collector/nut.prom'
