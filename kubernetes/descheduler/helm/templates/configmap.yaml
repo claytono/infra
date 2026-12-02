@@ -39,11 +39,16 @@ data:
           includingInitContainers: true
           podRestartThreshold: 10
         name: RemovePodsHavingTooManyRestarts
+      - args:
+          reasons:
+          - Evicted
+        name: RemoveFailedPods
       plugins:
         deschedule:
           enabled:
           - PodLifeTime
           - RemovePodsHavingTooManyRestarts
+          - RemoveFailedPods
     - name: node-utilization
       pluginConfig:
       - args:
