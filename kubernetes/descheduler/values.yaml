@@ -27,11 +27,17 @@ deschedulerPolicy:
       args:
         podRestartThreshold: 10
         includingInitContainers: true
+    # Kubernetes keeps an evicted pod, Failed, until something deletes it.
+    - name: RemoveFailedPods
+      args:
+        reasons:
+        - Evicted
     plugins:
       deschedule:
         enabled:
         - PodLifeTime
         - RemovePodsHavingTooManyRestarts
+        - RemoveFailedPods
   - name: node-utilization
     pluginConfig:
     - name: DefaultEvictor
