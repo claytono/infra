@@ -12,3 +12,6 @@ spec:
     kind: ClusterIssuer
   dnsNames:
   - mqtt.k.oneill.net
+  privateKey:
+    algorithm: RSA
+    size: 3072
