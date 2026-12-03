@@ -12,5 +12,8 @@ metadata:
 data:
   global: |
     {
-      "keepLatestMaintenanceJobs": 3
+      "keepLatestMaintenanceJobs": 3,
+      "podLabels": {
+        "app.kubernetes.io/name": "velero-repo-maintenance"
+      }
     }

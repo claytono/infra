@@ -14,7 +14,11 @@ resources:
 - rclone-ingress.yaml
 - rclone-service.yaml
 - repo-credentials-externalsecret.yaml
+- repo-maintenance-cronjob.yaml
+- repo-maintenance-owner-binding.yaml
+- repo-maintenance-owner-policy.yaml
 - schedule-daily.yaml
+- vmrule-velero.yaml
 - volume-policy-configmap.yaml
 - volumesnapshotclass.yaml
 - helm/backupstoragelocation.yaml

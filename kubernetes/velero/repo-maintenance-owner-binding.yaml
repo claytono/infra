@@ -1,0 +1,23 @@
+---
+# Applies the velero-repo-maintenance-owner policy
+# (repo-maintenance-owner-policy.yaml) to Jobs in the velero namespace, with
+# the velero-repo-maintenance CronJob (repo-maintenance-cronjob.yaml) as its
+# parameter.
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicyBinding
+
+metadata:
+  name: velero-repo-maintenance-owner
+
+spec:
+  policyName: velero-repo-maintenance-owner
+  paramRef:
+    name: velero-repo-maintenance
+    namespace: velero
+    # Without the CronJob, params is null, the mutation errors, and the
+    # policy's failurePolicy: Ignore lets the Job through unchanged.
+    parameterNotFoundAction: Allow
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: velero
