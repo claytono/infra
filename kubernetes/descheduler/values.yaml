@@ -18,6 +18,12 @@ deschedulerPolicy:
           matchExpressions:
           - key: job-name
             operator: DoesNotExist
+          # GPU pods (oneill.net/gpu) can only run on k2, so evicting one
+          # rebalances nothing: it comes straight back to k2, and its high
+          # priority makes the scheduler preempt whatever else is running
+          # there, such as the 4 AM restic prune.
+          - key: oneill.net/gpu
+            operator: DoesNotExist
     - name: PodLifeTime
       args:
         maxPodLifeTimeSeconds: 1209600  # 14 days
@@ -27,7 +33,22 @@ deschedulerPolicy:
       args:
         podRestartThreshold: 10
         includingInitContainers: true
-    # Kubernetes keeps an evicted pod, Failed, until something deletes it.
+    plugins:
+      deschedule:
+        enabled:
+        - PodLifeTime
+        - RemovePodsHavingTooManyRestarts
+  # Kubernetes keeps an evicted pod, Failed, until something deletes it.
+  # Deleting one restarts nothing, so this profile cleans up GPU pods too.
+  - name: failed-pods
+    pluginConfig:
+    - name: DefaultEvictor
+      args:
+        evictLocalStoragePods: true
+        labelSelector:
+          matchExpressions:
+          - key: job-name
+            operator: DoesNotExist
     - name: RemoveFailedPods
       args:
         reasons:
@@ -35,8 +56,6 @@ deschedulerPolicy:
     plugins:
       deschedule:
         enabled:
-        - PodLifeTime
-        - RemovePodsHavingTooManyRestarts
         - RemoveFailedPods
   - name: node-utilization
     pluginConfig:
@@ -46,6 +65,8 @@ deschedulerPolicy:
         labelSelector:
           matchExpressions:
           - key: job-name
+            operator: DoesNotExist
+          - key: oneill.net/gpu  # See the default profile.
             operator: DoesNotExist
     - name: LowNodeUtilization
       args:

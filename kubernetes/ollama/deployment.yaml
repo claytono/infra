@@ -21,6 +21,8 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: ollama
+        # The descheduler leaves GPU pods alone (kubernetes/descheduler/values.yaml).
+        oneill.net/gpu: 'true'
     spec:
       runtimeClassName: nvidia
       priorityClassName: gpu-priority

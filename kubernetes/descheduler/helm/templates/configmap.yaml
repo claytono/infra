@@ -29,6 +29,8 @@ data:
             matchExpressions:
             - key: job-name
               operator: DoesNotExist
+            - key: oneill.net/gpu
+              operator: DoesNotExist
         name: DefaultEvictor
       - args:
           maxPodLifeTimeSeconds: 1209600
@@ -39,6 +41,20 @@ data:
           includingInitContainers: true
           podRestartThreshold: 10
         name: RemovePodsHavingTooManyRestarts
+      plugins:
+        deschedule:
+          enabled:
+          - PodLifeTime
+          - RemovePodsHavingTooManyRestarts
+    - name: failed-pods
+      pluginConfig:
+      - args:
+          evictLocalStoragePods: true
+          labelSelector:
+            matchExpressions:
+            - key: job-name
+              operator: DoesNotExist
+        name: DefaultEvictor
       - args:
           reasons:
           - Evicted
@@ -46,8 +62,6 @@ data:
       plugins:
         deschedule:
           enabled:
-          - PodLifeTime
-          - RemovePodsHavingTooManyRestarts
           - RemoveFailedPods
     - name: node-utilization
       pluginConfig:
@@ -56,6 +70,8 @@ data:
           labelSelector:
             matchExpressions:
             - key: job-name
+              operator: DoesNotExist
+            - key: oneill.net/gpu
               operator: DoesNotExist
         name: DefaultEvictor
       - args:
