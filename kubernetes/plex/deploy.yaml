@@ -22,6 +22,8 @@ spec:
       labels:
         app.kubernetes.io/name: plex
         app.kubernetes.io/instance: plex
+        # The descheduler leaves GPU pods alone (kubernetes/descheduler/values.yaml).
+        oneill.net/gpu: 'true'
     spec:
       hostNetwork: true
       runtimeClassName: nvidia

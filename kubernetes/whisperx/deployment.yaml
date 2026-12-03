@@ -20,6 +20,8 @@ spec:
       labels:
         app.kubernetes.io/name: whisperx
         app.kubernetes.io/instance: whisperx
+        # The descheduler leaves GPU pods alone (kubernetes/descheduler/values.yaml).
+        oneill.net/gpu: 'true'
     spec:
       runtimeClassName: nvidia
       priorityClassName: gpu-priority
