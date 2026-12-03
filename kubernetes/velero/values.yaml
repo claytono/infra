@@ -20,6 +20,17 @@ configuration:
   defaultVolumesToFsBackup: false
   defaultSnapshotMoveData: true
 
+  repositoryMaintenanceJob:
+    repositoryConfigData:
+      global:
+        keepLatestMaintenanceJobs: 3
+        # A label common to every maintenance pod. It matches the pod template
+        # of the velero-repo-maintenance CronJob, which owns every maintenance
+        # Job so VPA sizes them all from one shared VPA. Without the label VPA
+        # cannot find the pods. See repo-maintenance-cronjob.yaml for why.
+        podLabels:
+          app.kubernetes.io/name: velero-repo-maintenance
+
 deployNodeAgent: true
 
 nodeAgent:

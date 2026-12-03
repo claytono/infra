@@ -1,0 +1,76 @@
+---
+# Gives Velero's repository maintenance Jobs a shared owner, so VPA can size
+# them from past runs without evicting a running one.
+#
+# Velero creates each maintenance Job directly, with no owner. Goldilocks makes
+# a VPA for a pod's top-level owner, so every Job got its own VPA, named after
+# that one Job. Such a VPA never helps:
+# - It is created after its pod starts and has no history, so the pod starts
+#   with no requests (QoS class BestEffort).
+# - Once it has a recommendation, the VPA updater (1-5 AM, InPlaceOrRecreate)
+#   tries to resize the running pod. Kubernetes refuses any resize that changes
+#   a pod's QoS class, and adding requests to a BestEffort pod would, so the
+#   updater evicts the pod instead and that maintenance run fails.
+#
+# The fix, in three parts:
+# 1. This CronJob never runs. It exists to be the owner of every maintenance
+#    Job.
+# 2. A MutatingAdmissionPolicy (repo-maintenance-owner-policy.yaml, bound in
+#    repo-maintenance-owner-binding.yaml) adds this CronJob as the owner of each
+#    maintenance Job as Velero creates it. Velero has no setting for this.
+# 3. Velero labels every maintenance pod app.kubernetes.io/name:
+#    velero-repo-maintenance (podLabels in values.yaml), matching this
+#    CronJob's pod template.
+#
+# VPA then follows each pod up through its Job to this CronJob, and finds the
+# CronJob's pods by its pod template labels. So Goldilocks creates one VPA,
+# goldilocks-velero-repo-maintenance, that learns from every repository's runs.
+# The repositories use similar, small amounts of CPU and memory, so one
+# recommendation fits all of them. The VPA is in Initial mode: requests are set
+# when a pod starts and the updater never touches a running pod.
+#
+# Side effects:
+# - Deleting this CronJob deletes every maintenance Job it owns (Kubernetes
+#   garbage collection). Velero just creates new ones on the next run.
+# - The CronJob controller records an "UnexpectedJob" Warning event on this
+#   CronJob for each running maintenance Job, because it did not create it.
+apiVersion: batch/v1
+kind: CronJob
+
+metadata:
+  name: velero-repo-maintenance
+  annotations:
+    # Goldilocks reads the update mode from the workload a VPA is for, so this
+    # overrides the velero namespace's InPlaceOrRecreate for this VPA only.
+    goldilocks.fairwinds.com/vpa-update-mode: Initial
+
+spec:
+  # Never runs. A schedule is required, so give it the rarest one.
+  suspend: true
+  schedule: '@yearly'
+  # The CronJob controller deletes the finished Jobs it owns beyond these
+  # limits, even while suspended, counted across all repositories. The defaults
+  # (3 and 1) would delete Velero's maintenance history, so keep them far above
+  # anything Velero keeps and leave keepLatestMaintenanceJobs (values.yaml) in
+  # charge.
+  successfulJobsHistoryLimit: 1000
+  failedJobsHistoryLimit: 1000
+  jobTemplate:
+    spec:
+      # If the CronJob is ever unsuspended, a run must still end at once.
+      activeDeadlineSeconds: 60
+      template:
+        metadata:
+          # VPA's selector for a CronJob is these labels. They must match the
+          # labels Velero puts on maintenance pods (podLabels in values.yaml).
+          labels:
+            app.kubernetes.io/name: velero-repo-maintenance
+        spec:
+          restartPolicy: Never
+          containers:
+          # Named like Velero's maintenance container, since VPA keeps a
+          # recommendation per container name. A pod template must name an
+          # image; pause with -v prints its version and exits 0 immediately.
+          - name: velero-repo-maintenance-container
+            image: registry.k8s.io/pause:3.10.2@sha256:f548e0e8e3dc1896ca956272154dde3314e8cc4fde0a57577ee9fa1c63f5baf4
+            args: [-v]

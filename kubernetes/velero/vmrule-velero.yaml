@@ -1,0 +1,23 @@
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+
+metadata:
+  name: velero
+
+spec:
+  groups:
+  - name: velero.rules
+    rules:
+    # Maintenance runs hourly per repository. A healthy repository fails
+    # at most twice in six hours; when maintenance stops working, every
+    # hourly run fails. Velero's retry after a failure is recorded as a
+    # success even when it does no work, so the failure count is the only
+    # signal.
+    - alert: VeleroRepoMaintenanceFailing
+      expr: >
+        sum by (repository_name) (increase(velero_repo_maintenance_failure_total[6h])) > 3
+      annotations:
+        message: >-
+          Velero maintenance for {{ $labels.repository_name }} failed
+          {{ $value | printf "%.0f" }} times in the last 6 hours

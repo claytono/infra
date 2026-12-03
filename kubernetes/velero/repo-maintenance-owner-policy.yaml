@@ -1,0 +1,64 @@
+---
+# Adds the velero-repo-maintenance CronJob as the owner of each Velero
+# repository maintenance Job when Velero creates it, so VPA sizes every
+# maintenance run from one shared VPA instead of evicting it. See
+# repo-maintenance-cronjob.yaml for why; the binding is in
+# repo-maintenance-owner-binding.yaml.
+apiVersion: admissionregistration.k8s.io/v1
+kind: MutatingAdmissionPolicy
+
+metadata:
+  name: velero-repo-maintenance-owner
+
+spec:
+  # Fail open: if the CronJob is missing or the mutation errors, Velero's Job is
+  # still created, just without the owner, and maintenance runs as before.
+  failurePolicy: Ignore
+  reinvocationPolicy: Never
+  # An owner reference needs the owner's UID, which only exists once the
+  # CronJob is created. Taking the CronJob itself as the policy's parameter (see
+  # the binding) makes its UID available as params.metadata.uid.
+  paramKind:
+    apiVersion: batch/v1
+    kind: CronJob
+  matchConstraints:
+    resourceRules:
+    - apiGroups: [batch]
+      apiVersions: [v1]
+      operations: [CREATE]
+      resources: [jobs]
+  # Only Velero's maintenance Jobs carry velero.io/repo-name, and only Jobs
+  # that have no owner yet.
+  matchConditions:
+  - name: unowned-maintenance-job
+    expression: >-
+      has(object.metadata.labels) &&
+      'velero.io/repo-name' in object.metadata.labels &&
+      (!has(object.metadata.ownerReferences) ||
+      size(object.metadata.ownerReferences) == 0)
+  mutations:
+  # A JSON patch, because an ApplyConfiguration may not set an owner
+  # reference: Kubernetes treats each one as a single unit that apply cannot
+  # merge into. The match condition guarantees there are no owner references
+  # yet, so adding the list replaces nothing. controller: true matters: VPA and
+  # Goldilocks only follow a controller owner. CEL needs the typed
+  # Object.metadata.ownerReferences form, because a plain map cannot mix string
+  # and boolean values.
+  - patchType: JSONPatch
+    jsonPatch:
+      expression: >-
+        [
+          JSONPatch{
+            op: "add",
+            path: "/metadata/ownerReferences",
+            value: [
+              Object.metadata.ownerReferences{
+                apiVersion: "batch/v1",
+                kind: "CronJob",
+                name: string(params.metadata.name),
+                uid: string(params.metadata.uid),
+                controller: true
+              }
+            ]
+          }
+        ]
