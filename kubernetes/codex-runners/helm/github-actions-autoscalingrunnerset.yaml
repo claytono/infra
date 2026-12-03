@@ -15,7 +15,7 @@ metadata:
     actions.github.com/scale-set-name: codex-github-actions
     actions.github.com/scale-set-namespace: codex-runners
   annotations:
-    actions.github.com/values-hash: 302437d949d200e3fc54ac07d61e0add944f359f9ab2a15deb9c8277a211109
+    actions.github.com/values-hash: 91dac042f96c8dc724cdcb3d1d94c1f9e34534c15d01281dbe90cd00b41a287
     actions.github.com/cleanup-manager-role-binding: codex-runners-gha-rs-manager
     actions.github.com/cleanup-manager-role-name: codex-runners-gha-rs-manager
 spec:
@@ -59,7 +59,7 @@ spec:
               value: /auth/auth.json
             - name: CODEX_HOME
               value: /home/runner/.codex
-          image: ghcr.io/astral-sh/uv:python3.15-trixie-slim@sha256:3ee10471b12b57f6f86d03f68c44fbd4bb8d5540efa25ab3b89159e1216b1a70
+          image: ghcr.io/astral-sh/uv:python3.15-trixie-slim@sha256:4293845b089f4edea0dec16e1293ca170c53525b22c159b5d01f851109dbf8c8
           name: copy-codex-auth
           volumeMounts:
             - mountPath: /auth
