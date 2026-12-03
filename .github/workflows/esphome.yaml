@@ -52,10 +52,6 @@ jobs:
         wifi_password: "ci-password"
         ota: "ci-ota"
 
-        mqtt_host: "127.0.0.1"
-        mqtt_username: "ci"
-        mqtt_password: "ci"
-
         web_username: "ci"
         web_password: "ci"
         YAML

@@ -23,6 +23,8 @@ services:
       - "-F"
       - "json"
       - "-F"
-      - "mqtt://${MQTT_HOST}:${MQTT_PORT}/retain=0,base=rtl_433,events=rtl_433/devices[/model][/id]"
+      # tls_ca_cert turns on certificate checking; mqtts alone encrypts
+      # without verifying the broker.
+      - "mqtts://${MQTT_HOST}:${MQTT_PORT},tls_ca_cert=/etc/ssl/certs/ca-certificates.crt,retain=0,base=rtl_433,events=rtl_433/devices[/model][/id]"
       - "-F"
       - "log"

@@ -10,8 +10,10 @@
     src: docker-compose.yaml.j2
     dest: "{{ zigbee2mqtt_data_dir }}/docker-compose.yaml"
     mode: "0644"
-  notify: Restart zigbee2mqtt
 
+# Compose recreates the container when docker-compose.yaml changes, so
+# there is no restart handler. A second recreate right after this one
+# can catch the Zigbee adapter mid-reset and crash zigbee2mqtt.
 - name: Start zigbee2mqtt
   community.docker.docker_compose_v2:
     project_src: "{{ zigbee2mqtt_data_dir }}"

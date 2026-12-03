@@ -11,6 +11,10 @@ services:
       - /run/udev:/run/udev:ro
     environment:
       TZ: America/New_York
+      # These override the mqtt settings in data/configuration.yaml. The
+      # password stays in that file so it isn't committed here.
+      ZIGBEE2MQTT_CONFIG_MQTT_SERVER: {{ zigbee2mqtt_mqtt_server }}
+      ZIGBEE2MQTT_CONFIG_MQTT_USER: {{ zigbee2mqtt_mqtt_user }}
     networks:
       - traefik
     labels:

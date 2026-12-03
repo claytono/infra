@@ -37,8 +37,14 @@ spec:
               key: password
         command: [/usr/bin/mosquitto_sub]
         args:
+        # TLS with the image's CA bundle; mosquitto_sub checks that the
+        # certificate matches this hostname.
         - -h
-        - mosquitto
+        - mqtt.k.oneill.net
+        - -p
+        - '8883'
+        - --cafile
+        - /etc/ssl/certs/ca-certificates.crt
         - -t
         - '#'
         - -v
