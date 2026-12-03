@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 
 # Debian 13 = trixie
-FROM geerlingguy/docker-debian13-ansible:latest@sha256:b269f3347f755db42e65d24c8cebe630b1658ea389dcf6e23fe4ac272c011d47
+FROM geerlingguy/docker-debian13-ansible:latest@sha256:a996a4cb381681aff4ab032047b2509fa4a18500e0937b13056d3b14af0b3f21
 
 # Enable non-free repositories for firmware packages
 RUN sed -i 's/Components: main/Components: main non-free-firmware/' /etc/apt/sources.list.d/debian.sources
