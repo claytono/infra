@@ -13,3 +13,6 @@ spec:
     kind: ClusterIssuer
   dnsNames:
   - smtp.k.oneill.net
+  privateKey:
+    algorithm: RSA
+    size: 4096

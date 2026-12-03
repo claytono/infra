@@ -15,3 +15,6 @@ spec:
     kind: ClusterIssuer
   dnsNames:
   - '*.k.oneill.net'
+  privateKey:
+    algorithm: RSA
+    size: 4096

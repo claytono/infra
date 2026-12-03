@@ -5,18 +5,16 @@ set -e
 
 echo "Starting acme.sh certificate management for UDM Pro"
 
-# Register account with ZeroSSL (will succeed if not already registered)
-echo "Ensuring account is registered with ZeroSSL..."
-"$ACME_SH" --register-account \
-  --eab-kid "$ACME_EAB_KID" \
-  --eab-hmac-key "$ACME_EAB_HMAC_KEY" \
+# Register account with Let's Encrypt (will succeed if not already registered)
+echo "Ensuring account is registered with Let's Encrypt..."
+"$ACME_SH" --register-account --server letsencrypt \
   -m clayton@oneill.net || true
 
 # Check if certificate exists, issue if not
 echo "Checking certificate status..."
 if ! "$ACME_SH" --info -d udmp.oneill.net | grep "^Le_" > /dev/null; then
   echo "Certificate does not exist, issuing new certificate..."
-  if ! "$ACME_SH" --issue --dns dns_cf -d udmp.oneill.net -d router.oneill.net -k 2048; then
+  if ! "$ACME_SH" --issue --server letsencrypt --dns dns_cf -d udmp.oneill.net -d router.oneill.net -k 4096; then
     echo "Certificate issuance failed"
     exit 1
   fi
