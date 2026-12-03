@@ -41,14 +41,6 @@ spec:
                 secretKeyRef:
                   name: acme-sh-credentials
                   key: CF_Zone_ID
-            # ZeroSSL EAB credentials
-            - name: ACME_EAB_KID
-              value: 6S0Z-BQZ9KWpl7UzJlR54A
-            - name: ACME_EAB_HMAC_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: acme-sh-credentials
-                  key: zerossl-eab-secret
             # Synology deployment credentials
             - name: SYNO_Username
               valueFrom:

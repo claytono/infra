@@ -12,3 +12,6 @@ spec:
     kind: ClusterIssuer
   dnsNames:
   - soju.k.oneill.net
+  privateKey:
+    algorithm: RSA
+    size: 4096

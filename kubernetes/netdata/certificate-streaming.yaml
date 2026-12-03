@@ -13,3 +13,6 @@ spec:
     kind: ClusterIssuer
   dnsNames:
   - netdata-stream.k.oneill.net
+  privateKey:
+    algorithm: RSA
+    size: 4096

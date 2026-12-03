@@ -22,8 +22,8 @@ spec:
   secretName: root-secret
   duration: 8760h
   privateKey:
-    algorithm: ECDSA
-    size: 256
+    algorithm: RSA
+    size: 4096
   issuerRef:
     name: selfsigned-issuer
     kind: ClusterIssuer
