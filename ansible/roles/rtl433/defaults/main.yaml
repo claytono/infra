@@ -4,4 +4,4 @@ rtl433_install_dir: /etc/rtl433
 
 # MQTT configuration
 rtl433_mqtt_host: mqtt.k.oneill.net
-rtl433_mqtt_port: 1883
+rtl433_mqtt_port: 8883
