@@ -46,7 +46,7 @@ jobs:
 
     - name: Cache pre-commit
       if: env.ACT != 'true' && steps.changes.outputs.terraform == 'true'
-      uses: claytono/github-actions/pre-commit-cache@bb6a097bda5506200cd965f95439fed30354c169  # main
+      uses: claytono/github-actions/pre-commit-cache@c484399dc7b5dbcaff4781226cf18a3a8068f281  # main
       with:
         # Only the Terraform hooks run here, so this job keeps its own cache. Lint's
         # cache has every hook and is the best place to start from.
