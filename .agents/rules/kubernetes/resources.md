@@ -38,8 +38,29 @@ metadata:
   place where possible, during its 1–5 AM maintenance window
   (`kubernetes/vpa/`).
 - `Initial`: for cluster-critical namespaces (metallb-system, traefik,
-  external-secrets) and Plex. VPA sets requests when a pod is created and never
-  touches it afterwards.
+  external-secrets, and the four below) and Plex. VPA sets requests when a pod
+  is created and never touches it afterwards.
+
+## When VPA is down
+
+VPA's admission webhook fails closed: while it is down, the API server rejects
+every new pod it covers. It covers every namespace except the four VPA needs to
+recover: `vpa` itself, `cert-manager` for the webhook's certificate, and
+`kube-system` and `kube-flannel` for the pod network and DNS. A second webhook
+covers those four and fails open, so their pods get requests while VPA is up and
+start without them while it is down (`kubernetes/vpa/webhook-recovery.yaml`).
+They need no requests set by hand.
+
+The `AdmissionWebhookUnavailable` and `AdmissionWebhookCallsFailing` alerts
+report a webhook that is down. If VPA cannot be brought back quickly, remove its
+webhook so pods start everywhere without requests:
+
+```bash
+kubectl delete mutatingwebhookconfiguration vpa-webhook-config
+```
+
+Argo does not sync the vpa app on its own, so the webhook stays off until
+`kubectl apply -k kubernetes/vpa` or the next merge that touches it.
 
 ## Writing manifests
 
@@ -84,11 +105,6 @@ to it, for example:
 
 - A device resource such as `nvidia.com/gpu`, which Kubernetes only accepts
   under `limits` (see `kubernetes/plex/deploy.yaml`).
-- Workloads in `vpa`, `cert-manager`, `kube-system` and `kube-flannel`. The VPA
-  admission webhook fails closed, so it skips the namespaces it needs to
-  recover: itself, cert-manager for its certificates, and the pod network and
-  system components it is reached through. VPA never applies requests there;
-  keep their explicit requests.
 - A limit containing a known leak or runaway process until it is fixed.
 
 No policy enforces leaving resources out: existing manifests that predate this

@@ -60,7 +60,8 @@ admissionController:
       cert-manager.io/inject-ca-from: vpa/vpa-webhook-cert
     # Skip namespaces the webhook depends on, so a webhook outage cannot
     # block the pods needed to recover it: VPA itself, cert-manager for its
-    # certificate, and the cluster's networking and system components.
+    # certificate, and the cluster's networking and system components. A
+    # second webhook that fails open covers them (webhook-recovery.yaml).
     namespaceSelector:
       matchExpressions:
       - key: kubernetes.io/metadata.name
