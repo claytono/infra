@@ -44,11 +44,14 @@ spec:
           image: registry.k8s.io/autoscaling/vpa-recommender:1.7.1
           imagePullPolicy: Always
           args:
+            - --memory-aggregation-interval=1h
+            - --memory-aggregation-interval-count=168
+            - --memory-histogram-decay-half-life=168h
             - --pod-recommendation-min-cpu-millicores=15
-            - --pod-recommendation-min-memory-mb=100
+            - --pod-recommendation-min-memory-mb=50
             - --recommendation-margin-fraction=0.0
             - --target-cpu-percentile=0.75
-            - --target-memory-percentile=0.75
+            - --target-memory-percentile=0.9
             - --v=4
           livenessProbe:
             failureThreshold: 6

@@ -7,10 +7,20 @@ priorityClassName: system-cluster-critical
 recommender:
   extraArgs:
     target-cpu-percentile: "0.75"           # 75th percentile (default: 0.9)
-    target-memory-percentile: "0.75"        # 75th percentile (default: 0.9)
     recommendation-margin-fraction: "0.0"   # No safety margin (default: 0.15)
     pod-recommendation-min-cpu-millicores: "15"
-    pod-recommendation-min-memory-mb: "100"
+    pod-recommendation-min-memory-mb: "50"
+    # Memory requests are for placing pods, so they should reflect what each
+    # pod uses at a typical moment. VPA records one memory peak per interval
+    # and recommends a percentile of those peaks. With the default daily
+    # peaks, a pod that spikes for an hour is sized for the spike all day, and
+    # the sum of requests far exceeds what ever runs at once. Hourly peaks over
+    # the last week (168 intervals), weighted with a 7-day half-life rather
+    # than the default 24h, cover what each pod needs in 90% of hours.
+    memory-aggregation-interval: 1h
+    memory-aggregation-interval-count: "168"
+    memory-histogram-decay-half-life: 168h
+    target-memory-percentile: "0.9"
 
 updater:
   enabled: true
