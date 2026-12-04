@@ -1,0 +1,61 @@
+---
+# Settings shared by the two balancing CronJobs, which move pods from busy
+# workers to idle ones. Each is rendered from this file plus its own pass file
+# (values-balance-memory.yaml, values-balance-cpu.yaml). They run apart from
+# the main run because a node can be left out only for a whole policy: k1
+# holds mostly control-plane pods that can run nowhere else, so counting it
+# would pull the average down and its spare room would make the descheduler
+# evict more pods than the other workers have room for. The main run
+# (values.yaml) still cleans up k1.
+#
+# A node counts as idle only when every resource being compared is below the
+# average, so memory and CPU are balanced in separate passes: comparing both
+# at once would move nothing whenever the node with spare CPU is not the one
+# with spare memory. Each pass is its own CronJob, 15 minutes apart, so the
+# second compares nodes after the first pass's pods have moved. Each pass
+# compares nodes by their pods' requests, which VPA sets from each pod's usage
+# over days. The scheduler places pods by the same numbers, so evicted pods
+# land where this expects, and knowing each pod's share lets it stop once a
+# node is back in line.
+timeZone: America/New_York
+# Kubernetes stops a pass that hasn't finished within 10 minutes, retries
+# included, so the memory pass is over before the CPU pass starts.
+activeDeadlineSeconds: 600
+
+# Balance only while the cluster is healthy, as kured reboots only then:
+# while any alert kured checks (alertFilterRegexp in kubernetes/kured/
+# values.yaml) is firing, moving pods would add to the trouble. The pass
+# checks every 30 seconds, and is skipped that night if the alerts are still
+# firing at the deadline.
+initContainers:
+- name: wait-for-alerts
+  # renovate: datasource=docker
+  image: curlimages/curl:8.23.0@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+  command: [sh, -c]
+  args:
+  - |
+    url=http://victoria-metrics.victoria-metrics.svc.cluster.local:8428/api/v1/query
+    query='ALERTS{alertstate="firing",alertname=~"NodeDown|PodStuckNotRunning|PodNotReady|CNPG.*"}'
+    while :; do
+      out=$(curl -fsS --get --data-urlencode "query=$query" "$url") &&
+        case $out in *'"result":[]'*) exit 0 ;; esac
+      echo "Waiting for alerts to clear: $out"
+      sleep 30
+    done
+
+resources:
+
+# Use the main run's service account and permissions.
+rbac:
+  create: false
+
+serviceAccount:
+  create: false
+  name: descheduler
+
+deschedulerPolicy:
+  nodeSelector: '!node-role.kubernetes.io/control-plane'
+  # These limits apply to each pass separately, so together the passes
+  # evict at most 10 pods from a node and move an app at most twice.
+  maxNoOfPodsToEvictPerNamespace: 1
+  maxNoOfPodsToEvictPerNode: 5

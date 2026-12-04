@@ -5,6 +5,10 @@ kind: Kustomization
 namespace: kube-system
 
 resources:
+- helm/balance-cpu/configmap.yaml
+- helm/balance-cpu/cronjob.yaml
+- helm/balance-memory/configmap.yaml
+- helm/balance-memory/cronjob.yaml
 - helm/templates/clusterrole.yaml
 - helm/templates/clusterrolebinding.yaml
 - helm/templates/configmap.yaml
@@ -18,13 +22,3 @@ labels:
 
 - pairs:
     app: descheduler
-
-patches:
-
-- target:
-    kind: CronJob
-    name: descheduler
-  patch: |-
-    - op: add
-      path: /spec/timeZone
-      value: America/New_York

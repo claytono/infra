@@ -13,13 +13,14 @@ metadata:
 spec:
   schedule: "0 4 * * *"
   concurrencyPolicy: "Forbid"
+  timeZone: America/New_York
   jobTemplate:
     spec:
       template:
         metadata:
           name: descheduler
           annotations:
-            checksum/config: facab7b5f2ddd8758ae20bda53b22effc64f298e91942bbbbb1f3e66cb88b47b
+            checksum/config: 1b389400dd9ed2760307545a6eb2ff4e9e1e0b536fdf81e22d7705bd792a47f9
           labels:
             app.kubernetes.io/name: descheduler
             app.kubernetes.io/instance: descheduler
@@ -49,12 +50,7 @@ spec:
                 - containerPort: 10258
                   protocol: TCP
               resources:
-                limits:
-                  cpu: 500m
-                  memory: 256Mi
-                requests:
-                  cpu: 500m
-                  memory: 256Mi
+                null
               securityContext:
                 allowPrivilegeEscalation: false
                 capabilities:

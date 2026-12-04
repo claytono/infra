@@ -1,19 +1,19 @@
 ---
 schedule: 0 4 * * *
+timeZone: America/New_York
+
+resources:
 
 deschedulerPolicy:
   maxNoOfPodsToEvictPerNamespace: 1
-  evictLocalStoragePods: true
-  metricsProviders:
-  - source: Prometheus
-    prometheus:
-      url: http://victoria-metrics.victoria-metrics.svc.cluster.local:8428
   profiles:
   - name: default
     pluginConfig:
     - name: DefaultEvictor
       args:
-        evictLocalStoragePods: true
+        podProtections:
+          defaultDisabled:
+          - PodsWithLocalStorage
         labelSelector:
           matchExpressions:
           - key: job-name
@@ -21,7 +21,8 @@ deschedulerPolicy:
           # GPU pods (oneill.net/gpu) can only run on k2, so evicting one
           # rebalances nothing: it comes straight back to k2, and its high
           # priority makes the scheduler preempt whatever else is running
-          # there, such as the 4 AM restic prune.
+          # there, such as the 4 AM restic prune. The balancing passes
+          # (values-balance-*.yaml) repeat this exclusion.
           - key: oneill.net/gpu
             operator: DoesNotExist
     - name: PodLifeTime
@@ -44,7 +45,9 @@ deschedulerPolicy:
     pluginConfig:
     - name: DefaultEvictor
       args:
-        evictLocalStoragePods: true
+        podProtections:
+          defaultDisabled:
+          - PodsWithLocalStorage
         labelSelector:
           matchExpressions:
           - key: job-name
@@ -57,42 +60,3 @@ deschedulerPolicy:
       deschedule:
         enabled:
         - RemoveFailedPods
-  - name: node-utilization
-    pluginConfig:
-    - name: DefaultEvictor
-      args:
-        evictLocalStoragePods: true
-        labelSelector:
-          matchExpressions:
-          - key: job-name
-            operator: DoesNotExist
-          - key: oneill.net/gpu  # See the default profile.
-            operator: DoesNotExist
-    - name: LowNodeUtilization
-      args:
-        metricsUtilization:
-          source: Prometheus
-          prometheus:
-            query: >-
-              max without(job)(
-                label_replace(
-                  1 - avg(rate(node_cpu_seconds_total{mode="idle"}[6h])) by (instance),
-                  "instance", "$1", "instance", "(.*)\\.oneill\\.net:.*"
-                )
-                or
-                label_replace(
-                  1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes,
-                  "instance", "$1", "instance", "(.*)\\.oneill\\.net:.*"
-                )
-              )
-        useDeviationThresholds: true
-        thresholds:
-          MetricResource: 15
-        targetThresholds:
-          MetricResource: 5
-        evictionLimits:
-          node: 10
-    plugins:
-      balance:
-        enabled:
-        - LowNodeUtilization

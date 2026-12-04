@@ -17,5 +17,15 @@ helm_template descheduler descheduler \
 
 mv tmp/*/* helm
 rmdir tmp/*
-rmdir tmp
 rm -rf helm/tests
+
+# The two balancing CronJobs, which share the main run's service account
+for pass in memory cpu; do
+	helm_template descheduler descheduler \
+		--values values-balance.yaml \
+		--values "values-balance-$pass.yaml" \
+		--output-dir tmp
+
+	mv tmp/*/templates "helm/balance-$pass"
+	rm -rf "helm/balance-$pass/tests" tmp
+done

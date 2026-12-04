@@ -1,0 +1,36 @@
+---
+# The CPU pass, after the memory pass has moved its pods. Shared settings are
+# in values-balance.yaml.
+fullnameOverride: descheduler-balance-cpu
+schedule: 30 6 * * *
+
+deschedulerPolicy:
+  profiles:
+  - name: balance-cpu
+    pluginConfig:
+    - name: DefaultEvictor
+      args:
+        # Evict a pod only if another worker has room for it. The fit check
+        # takes its nodes from this selector, not the policy's.
+        nodeFit: true
+        nodeSelector: '!node-role.kubernetes.io/control-plane'
+        podProtections:
+          defaultDisabled:
+          - PodsWithLocalStorage
+        labelSelector:
+          matchExpressions:
+          - key: job-name
+            operator: DoesNotExist
+          - key: oneill.net/gpu  # See values.yaml.
+            operator: DoesNotExist
+    - name: LowNodeUtilization
+      args:
+        useDeviationThresholds: true
+        thresholds:
+          cpu: 10
+        targetThresholds:
+          cpu: 5
+    plugins:
+      balance:
+        enabled:
+        - LowNodeUtilization
