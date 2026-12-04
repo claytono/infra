@@ -5,12 +5,14 @@ set -eu
 conf=/etc/apt/apt.conf.d/51unattended-upgrades-snapshot
 id=$(date -u -d "{{ unattended_upgrades_snapshot_delay_days }} days ago" +%Y%m%dT%H%M%SZ)
 
-# Security updates stay live. Debian's archive gets a longer validity, since
-# trixie-updates' Release file expires 7 days after it is published.
+# Security updates stay live. Debian's archive and backports get a longer
+# validity, since trixie-updates' and backports' Release files expire 7 days
+# after they are published.
 settings=$(cat <<EOF
 APT::Snapshot "$id";
 Acquire::Snapshots::URI::Override::Label::Debian-Security "no";
 Acquire::Min-ValidTime::Debian "{{ (unattended_upgrades_snapshot_delay_days | int + 7) * 86400 }}";
+Acquire::Min-ValidTime::"Debian Backports" "{{ (unattended_upgrades_snapshot_delay_days | int + 7) * 86400 }}";
 EOF
 )
 

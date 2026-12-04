@@ -31,6 +31,14 @@
     enabled: true
   when: setup_upgrade_proxmox_check.stat.exists
 
+# Before the upgrade, so a new host installs the backports OpenSSH from the
+# start. After the Proxmox cleanup, whose enterprise repositories would fail
+# the apt refresh.
+- name: "Take OpenSSH from backports"
+  ansible.builtin.import_role:
+    name: common
+    tasks_from: openssh_backports
+
 - name: "Dist upgrade"
   ansible.builtin.apt:
     update_cache: true

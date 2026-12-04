@@ -1,0 +1,36 @@
+---
+# Also imported by setup_upgrade before a new host's first upgrade, so the
+# host starts on the backports OpenSSH.
+- name: Add the Debian backports source
+  ansible.builtin.copy:
+    content: |
+      # Managed by Ansible (roles/common).
+      Types: deb
+      URIs: http://deb.debian.org/debian
+      Suites: {{ ansible_facts['distribution_release'] }}-backports
+      Components: main
+      Signed-By: /usr/share/keyrings/debian-archive-keyring.pgp
+    dest: /etc/apt/sources.list.d/debian-backports.sources
+    mode: "0644"
+  register: common_backports_source
+
+# Backports is otherwise only used when asked for by name. Raising it to
+# stable's priority for OpenSSH alone makes apt, including
+# unattended-upgrades, pick the newer backports version of these packages
+# and nothing else.
+- name: Prefer backports for OpenSSH
+  ansible.builtin.copy:
+    content: |
+      Explanation: Managed by Ansible (roles/common).
+      Explanation: OpenSSH from backports, for ssh-mldsa44-ed25519 keys.
+      Package: openssh-* ssh
+      Pin: release n={{ ansible_facts['distribution_release'] }}-backports
+      Pin-Priority: 500
+    dest: /etc/apt/preferences.d/openssh-backports
+    mode: "0644"
+  register: common_backports_pin
+
+- name: Update apt lists for backports
+  ansible.builtin.apt:
+    update_cache: true
+  when: common_backports_source is changed or common_backports_pin is changed

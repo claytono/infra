@@ -2,9 +2,11 @@
 APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
 // Debian's defaults leave out -updates, so fixes like tzdata would wait for
-// the next point release.
+// the next point release. Backports only supplies OpenSSH, which the
+// common role pins; every other package stays on stable.
 Unattended-Upgrade::Origins-Pattern {
   "origin=Debian,codename=${distro_codename}-updates,label=Debian";
+  "origin=Debian Backports,codename=${distro_codename}-backports,label=Debian Backports";
 };
 Unattended-Upgrade::Automatic-Reboot "false";
 Unattended-Upgrade::Mail "{{ unattended_upgrades_mail }}";
