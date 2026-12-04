@@ -1,0 +1,38 @@
+---
+# The memory pass, which runs first since memory is the tighter resource.
+# Shared settings are in values-balance.yaml.
+fullnameOverride: descheduler-balance-memory
+# After kured's 4:15-5:15 AM reboot window, with room for a reboot that
+# started late, so a node emptied by a reboot gets pods back the same morning.
+schedule: 15 6 * * *
+
+deschedulerPolicy:
+  profiles:
+  - name: balance-memory
+    pluginConfig:
+    - name: DefaultEvictor
+      args:
+        # Evict a pod only if another worker has room for it. The fit check
+        # takes its nodes from this selector, not the policy's.
+        nodeFit: true
+        nodeSelector: '!node-role.kubernetes.io/control-plane'
+        podProtections:
+          defaultDisabled:
+          - PodsWithLocalStorage
+        labelSelector:
+          matchExpressions:
+          - key: job-name
+            operator: DoesNotExist
+          - key: oneill.net/gpu  # See values.yaml.
+            operator: DoesNotExist
+    - name: LowNodeUtilization
+      args:
+        useDeviationThresholds: true
+        thresholds:
+          memory: 10
+        targetThresholds:
+          memory: 5
+    plugins:
+      balance:
+        enabled:
+        - LowNodeUtilization
