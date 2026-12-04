@@ -5,6 +5,7 @@ kind: Kustomization
 namespace: cert-manager
 
 resources:
+- namespace.yaml
 - externalsecret.yaml
 - letsencrypt.yaml
 - self-signed.yaml

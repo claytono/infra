@@ -131,3 +131,50 @@ spec:
       for: 10d
       annotations:
         message: '{{ $labels.instance }} has needed a reboot for more than 10 days'
+    # Most admission webhooks fail closed, so while one is down the API server
+    # rejects whatever it covers; for VPA's, that is every new pod outside the
+    # namespaces it depends on. An EndpointSlice is named after its Service
+    # plus a five-character suffix, which is how the two are joined here. A
+    # webhook that calls a URL instead of a Service has no endpoints to check;
+    # AdmissionWebhookCallsFailing still covers it.
+    - alert: AdmissionWebhookUnavailable
+      expr: >
+        count by (configuration, service_namespace, service_name) (
+          label_replace(
+            kube_mutatingwebhookconfiguration_webhook_clientconfig_service{service_name!=""},
+            "configuration", "$1", "mutatingwebhookconfiguration", "(.+)"
+          )
+          or
+          label_replace(
+            kube_validatingwebhookconfiguration_webhook_clientconfig_service{service_name!=""},
+            "configuration", "$1", "validatingwebhookconfiguration", "(.+)"
+          )
+        )
+        unless on (service_namespace, service_name)
+        label_replace(
+          label_replace(
+            sum by (namespace, endpointslice) (
+              kube_endpointslice_endpoints{ready="true"}
+            ),
+            "service_name", "$1", "endpointslice", "(.+)-[a-z0-9]{5}"
+          ),
+          "service_namespace", "$1", "namespace", "(.+)"
+        )
+      for: 5m
+      annotations:
+        message: >-
+          Webhook {{ $labels.configuration }} has no ready endpoints behind
+          {{ $labels.service_namespace }}/{{ $labels.service_name }}
+    # Catches a webhook whose pods are up but cannot answer, such as one with
+    # an expired certificate. A webhook that denies a request still answers;
+    # a call that fails is recorded with a 5xx code. A rollout can fail a call
+    # or two, hence the threshold.
+    - alert: AdmissionWebhookCallsFailing
+      expr: >
+        sum by (name) (
+          increase(apiserver_admission_webhook_request_total{code=~"5.."}[30m])
+        ) > 3
+      annotations:
+        message: >-
+          The API server failed {{ $value | printf "%.0f" }} calls to webhook
+          {{ $labels.name }} in the last 30 minutes

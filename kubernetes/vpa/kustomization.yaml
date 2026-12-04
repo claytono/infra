@@ -10,6 +10,7 @@ resources:
 - cronjob-enable.yaml
 - rbac-maintenance.yaml
 - webhook-certificate.yaml
+- webhook-recovery.yaml
 - helm/crds/vpa-v1-crd.yaml
 - helm/templates/admission-controller-deployment.yaml
 - helm/templates/admission-controller-pdb.yaml
