@@ -14,23 +14,20 @@ data:
   policy.yaml: |
     apiVersion: "descheduler/v1alpha2"
     kind: "DeschedulerPolicy"
-    evictLocalStoragePods: true
     maxNoOfPodsToEvictPerNamespace: 1
-    metricsProviders:
-    - prometheus:
-        url: http://victoria-metrics.victoria-metrics.svc.cluster.local:8428
-      source: Prometheus
     profiles:
     - name: default
       pluginConfig:
       - args:
-          evictLocalStoragePods: true
           labelSelector:
             matchExpressions:
             - key: job-name
               operator: DoesNotExist
             - key: oneill.net/gpu
               operator: DoesNotExist
+          podProtections:
+            defaultDisabled:
+            - PodsWithLocalStorage
         name: DefaultEvictor
       - args:
           maxPodLifeTimeSeconds: 1209600
@@ -49,11 +46,13 @@ data:
     - name: failed-pods
       pluginConfig:
       - args:
-          evictLocalStoragePods: true
           labelSelector:
             matchExpressions:
             - key: job-name
               operator: DoesNotExist
+          podProtections:
+            defaultDisabled:
+            - PodsWithLocalStorage
         name: DefaultEvictor
       - args:
           reasons:
@@ -63,43 +62,4 @@ data:
         deschedule:
           enabled:
           - RemoveFailedPods
-    - name: node-utilization
-      pluginConfig:
-      - args:
-          evictLocalStoragePods: true
-          labelSelector:
-            matchExpressions:
-            - key: job-name
-              operator: DoesNotExist
-            - key: oneill.net/gpu
-              operator: DoesNotExist
-        name: DefaultEvictor
-      - args:
-          evictionLimits:
-            node: 10
-          metricsUtilization:
-            prometheus:
-              query: |-
-                max without(job)(
-                  label_replace(
-                    1 - avg(rate(node_cpu_seconds_total{mode="idle"}[6h])) by (instance),
-                    "instance", "$1", "instance", "(.*)\\.oneill\\.net:.*"
-                  )
-                  or
-                  label_replace(
-                    1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes,
-                    "instance", "$1", "instance", "(.*)\\.oneill\\.net:.*"
-                  )
-                )
-            source: Prometheus
-          targetThresholds:
-            MetricResource: 5
-          thresholds:
-            MetricResource: 15
-          useDeviationThresholds: true
-        name: LowNodeUtilization
-      plugins:
-        balance:
-          enabled:
-          - LowNodeUtilization
 
