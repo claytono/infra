@@ -1,4 +1,7 @@
 ---
+- name: Take OpenSSH from backports
+  ansible.builtin.import_tasks: openssh_backports.yaml
+
 - name: "Apt-get update"
   ansible.builtin.apt:
     update_cache: true
