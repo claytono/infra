@@ -1,5 +1,7 @@
 ---
 common_packages_to_remove:
+  # Mails every package's NEWS to root from each host it upgrades on.
+  - apt-listchanges
   - gvfs
   - lxd
   - screen

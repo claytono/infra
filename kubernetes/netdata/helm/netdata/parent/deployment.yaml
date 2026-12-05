@@ -118,6 +118,9 @@ spec:
               mountPath: /etc/netdata/health.d/cpu.conf
               subPath: health-cpu
             - name: configmap
+              mountPath: /etc/netdata/health.d/reboot.conf
+              subPath: health-reboot
+            - name: configmap
               mountPath: /etc/netdata/health.d/upsd.conf
               subPath: health-upsd
             - name: configmap

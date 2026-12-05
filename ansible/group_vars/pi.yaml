@@ -21,3 +21,7 @@ resticprofile_arch: >-
       'armv6l': 'armv6'
     }.get(ansible_facts['architecture'], ansible_facts['architecture'])
   }}
+
+# The Pi kernel and firmware come from Raspberry Pi's archive.
+unattended_upgrades_extra_origins:
+  - origin=Raspberry Pi Foundation,codename=${distro_codename},label=Raspberry Pi Foundation

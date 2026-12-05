@@ -50,3 +50,6 @@ nut_upsmon_extra: |
   NOTIFYFLAG REPLBATT WALL+EXEC
   NOTIFYFLAG NOCOMM WALL+EXEC
   NOTIFYFLAG SHUTDOWN WALL+EXEC
+
+# Takes Debian point releases a week after the canaries.
+unattended_upgrades_snapshot_delay_days: 7

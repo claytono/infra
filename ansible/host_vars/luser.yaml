@@ -14,3 +14,6 @@ interfaces_ether_interfaces:
       address: "{{ infrastructure_ipv6_prefix }}::74:{{ host_ipv4.split('.')[3] }}"
       prefix: "{{ infrastructure_ipv6_netmask }}"
       gateway: "{{ infrastructure_ipv6_gateway }}"
+
+unattended_upgrades_automatic_reboot: true
+unattended_upgrades_automatic_reboot_time: "03:30"

@@ -26,3 +26,6 @@ matter_otbr_hostname: thread.oneill.net
 # Traefik file provider configs
 traefik_config_files:
   - matter
+
+# Takes Debian point releases a week after the canaries.
+unattended_upgrades_snapshot_delay_days: 7
