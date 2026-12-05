@@ -14,6 +14,9 @@ including:
   [docs/ipv6.md](docs/ipv6.md)
 - **[backups.md](.agents/rules/backups.md)** - Restic backup architecture for
   hosts and Kubernetes storage
+- **[upstream-copies.md](.agents/rules/upstream-copies.md)** - Marking
+  configuration that replaces a dependency's stock file, and checking it when
+  the dependency is updated
 - **[kubernetes/](.agents/rules/kubernetes/)** - Kubernetes deployment patterns
   (GitOps, Helm rendering, External Secrets, resource requests and limits,
   LoadBalancer addresses, LAN attachments)

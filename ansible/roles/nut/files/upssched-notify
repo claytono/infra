@@ -1,0 +1,19 @@
+#!/bin/sh
+# upsmon's NOTIFYCMD on the NUT server: runs upssched one copy at a time.
+#
+# upsmon starts a notify command for each UPS, so when upsd restarts,
+# the three UPSes' COMMBAD events start three copies of upssched at
+# once. Each copy finds no timer daemon and tries to start one, and
+# upssched 2.8.1 (upstream's too, as of 2.8.5) can start two: a copy
+# that fails to take LOCKFN deletes it anyway, so a third copy takes it
+# while the first daemon is still starting. The daemon left with no
+# timers exits 15 seconds later and deletes PIPEFN, which is by then the
+# other daemon's socket. Nothing can reach that daemon's timers after
+# that: each recovery finds no daemon, starts a new one with no timers
+# to cancel and emails at once, and the outage emails follow when the
+# unreachable timers run out.
+#
+# Holding a lock around each copy means a daemon is already listening
+# when the next copy looks for one. -o leaves the lock out of the timer
+# daemon a copy starts, which would otherwise hold it until it exits.
+exec /usr/bin/flock -o /run/nut/upssched-notify.lock /usr/sbin/upssched "$@"

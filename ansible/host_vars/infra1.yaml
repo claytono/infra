@@ -34,12 +34,13 @@ interfaces_ether_interfaces:
       gateway: "{{ infrastructure_ipv6_gateway }}"
 
 # NUT server - monitors UPS devices but does NOT shut itself down
+# NOTIFYCMD comes from the nut role, which runs upssched through
+# /usr/local/sbin/upssched-notify; a NOTIFYCMD here would override it.
 nut_upsmon_extra: |
   SHUTDOWNCMD "/bin/true"
   HOSTSYNC 60
   FINALDELAY 120
   RUN_AS_USER root
-  NOTIFYCMD /usr/sbin/upssched
   NOTIFYFLAG ONBATT WALL+EXEC
   NOTIFYFLAG ONLINE WALL+EXEC
   NOTIFYFLAG LOWBATT WALL+EXEC

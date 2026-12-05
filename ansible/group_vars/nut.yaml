@@ -28,6 +28,8 @@ nut_ups:
       serial = "CXXPX7007632"
       pollonly
 
+# NOTIFYCMD comes from the nut role, which runs upssched through
+# /usr/local/sbin/upssched-notify; a NOTIFYCMD here would override it.
 nut_upsmon_extra: |
   SHUTDOWNCMD "/sbin/shutdown -h +0"
   # HOSTSYNC: Time (in seconds) the master waits for all slaves to disconnect after a shutdown event (e.g., LOWBATT).
@@ -35,7 +37,6 @@ nut_upsmon_extra: |
   # FINALDELAY: Time (in seconds) the master waits after all slaves are gone before shutting down itself.
   FINALDELAY 120
   RUN_AS_USER root
-  NOTIFYCMD /usr/sbin/upssched
   NOTIFYFLAG ONBATT WALL+EXEC
   NOTIFYFLAG ONLINE WALL+EXEC
   NOTIFYFLAG LOWBATT WALL+EXEC

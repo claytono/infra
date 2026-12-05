@@ -1,7 +1,20 @@
 ---
+# Installed before upsmon.conf names it, so upsmon never runs a missing
+# command.
+- name: Install upssched-notify, which runs upssched one at a time (if email is set)
+  ansible.builtin.copy:
+    src: upssched-notify
+    dest: /usr/local/sbin/upssched-notify
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+  when: nut_notify_email is defined and nut_notify_email | length > 0
+  tags: nut
+
 - name: Set NOTIFYCMD and NOTIFYFLAGs for upssched (if email is set)
   ansible.builtin.set_fact:
-    nut_upsmon_notifycmd: /usr/sbin/upssched
+    nut_upsmon_notifycmd: /usr/local/sbin/upssched-notify
     nut_upsmon_notifyflags:
       - { name: "ONBATT", level: "SYSLOG+EXEC" }
       - { name: "ONLINE", level: "SYSLOG+EXEC" }
