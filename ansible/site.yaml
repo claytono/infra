@@ -329,8 +329,12 @@
         group: node_exporter
       when: "node_exporter_enabled | default(false)"
 
+# Proxmox hosts are updated by hand: Proxmox requires apt full-upgrade,
+# which unattended-upgrades doesn't do, and whenever Debian has a newer
+# version of a package Proxmox rebuilds, such as ZFS, unattended-upgrades
+# would replace Proxmox's build with Debian's.
 - name: Unattended upgrades
-  hosts: kubernetes
+  hosts: all,!proxmox
   roles:
     - role: unattended_upgrades
       tags: unattended_upgrades

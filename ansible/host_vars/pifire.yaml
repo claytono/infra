@@ -34,6 +34,9 @@ restic_host_config:
     backup:
       schedule: "*-*-* 03:00:00"
 
+# Takes Debian point releases a week after the canaries.
+unattended_upgrades_snapshot_delay_days: 7
+
 # Wi-Fi firmware 7.45.286 (firmware-brcm80211 rpt3) often fails to join after
 # a boot: on 2026-12-06 pifire took nine minutes to get back on the network.
 # rpt2 has the 7.45.265 firmware pifire ran before. Remove it once a fixed

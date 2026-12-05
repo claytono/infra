@@ -2,3 +2,9 @@
 unattended_upgrades_mail: root
 unattended_upgrades_mail_report: only-on-error
 unattended_upgrades_snapshot_delay_days: 0
+# Origins-Pattern entries added to Debian's, for example a vendor archive.
+unattended_upgrades_extra_origins: []
+# Reboot when an upgrade needs it. Kubernetes nodes leave this off; Kured
+# reboots them.
+unattended_upgrades_automatic_reboot: false
+unattended_upgrades_automatic_reboot_time: "04:00"
