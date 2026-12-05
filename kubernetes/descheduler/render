@@ -17,5 +17,13 @@ helm_template descheduler descheduler \
 
 mv tmp/*/* helm
 rmdir tmp/*
-rmdir tmp
 rm -rf helm/tests
+
+# The balancing CronJob, which shares the main run's service account
+helm_template descheduler descheduler \
+	--values values-balance.yaml \
+	--output-dir tmp
+
+mkdir helm/balance
+mv tmp/*/templates/configmap.yaml tmp/*/templates/cronjob.yaml helm/balance
+rm -rf tmp

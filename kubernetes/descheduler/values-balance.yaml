@@ -1,0 +1,86 @@
+---
+# A second descheduler CronJob, rendered from this file alone, that only
+# moves pods from busy workers to idle ones. It runs on its own because a
+# node can be left out only for a whole policy: k1 holds mostly control-plane
+# pods that can run nowhere else, so counting it would pull the average down
+# and its spare room would make the descheduler evict more pods than the
+# other workers have room for. The main run (values.yaml) still cleans up k1.
+fullnameOverride: descheduler-balance
+# After kured's 4:15-5:15 AM reboot window, so a node emptied by a reboot
+# gets pods back the same morning.
+schedule: 30 5 * * *
+timeZone: America/New_York
+
+resources:
+
+# Use the main run's service account and permissions.
+rbac:
+  create: false
+
+serviceAccount:
+  create: false
+  name: descheduler
+
+deschedulerPolicy:
+  nodeSelector: '!node-role.kubernetes.io/control-plane'
+  maxNoOfPodsToEvictPerNamespace: 1
+  # A node counts as idle only when every resource being compared is below
+  # the average, so CPU and memory are balanced in separate passes: comparing
+  # both at once would move nothing whenever the node with spare CPU is not
+  # the one with spare memory. Each pass compares nodes by their pods'
+  # requests, which VPA sets from each pod's usage over days. The scheduler
+  # places pods by the same numbers, so evicted pods land where this expects,
+  # and knowing each pod's share lets it stop once a node is back in line.
+  profiles:
+  - name: balance-cpu
+    pluginConfig:
+    - name: DefaultEvictor
+      args:
+        podProtections:
+          defaultDisabled:
+          - PodsWithLocalStorage
+        labelSelector:
+          matchExpressions:
+          - key: job-name
+            operator: DoesNotExist
+          - key: oneill.net/gpu  # See values.yaml.
+            operator: DoesNotExist
+    - name: LowNodeUtilization
+      args:
+        useDeviationThresholds: true
+        thresholds:
+          cpu: 10
+        targetThresholds:
+          cpu: 5
+        evictionLimits:
+          node: 10
+    plugins:
+      balance:
+        enabled:
+        - LowNodeUtilization
+  - name: balance-memory
+    pluginConfig:
+    - name: DefaultEvictor
+      args:
+        podProtections:
+          defaultDisabled:
+          - PodsWithLocalStorage
+        labelSelector:
+          matchExpressions:
+          - key: job-name
+            operator: DoesNotExist
+          - key: oneill.net/gpu  # See values.yaml.
+            operator: DoesNotExist
+    - name: LowNodeUtilization
+      args:
+        useDeviationThresholds: true
+        thresholds:
+          memory: 10
+        targetThresholds:
+          memory: 5
+        evictionLimits:
+          node: 10
+    plugins:
+      balance:
+        enabled:
+        - LowNodeUtilization

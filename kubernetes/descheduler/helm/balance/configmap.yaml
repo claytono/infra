@@ -1,0 +1,72 @@
+---
+# Source: descheduler/templates/configmap.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: descheduler-balance
+  namespace: default
+  labels:
+    app.kubernetes.io/name: descheduler
+    app.kubernetes.io/instance: descheduler
+    app.kubernetes.io/version: "0.37.0"
+    app.kubernetes.io/managed-by: Helm
+data:
+  policy.yaml: |
+    apiVersion: "descheduler/v1alpha2"
+    kind: "DeschedulerPolicy"
+    maxNoOfPodsToEvictPerNamespace: 1
+    nodeSelector: '!node-role.kubernetes.io/control-plane'
+    profiles:
+    - name: balance-cpu
+      pluginConfig:
+      - args:
+          labelSelector:
+            matchExpressions:
+            - key: job-name
+              operator: DoesNotExist
+            - key: oneill.net/gpu
+              operator: DoesNotExist
+          podProtections:
+            defaultDisabled:
+            - PodsWithLocalStorage
+        name: DefaultEvictor
+      - args:
+          evictionLimits:
+            node: 10
+          targetThresholds:
+            cpu: 5
+          thresholds:
+            cpu: 10
+          useDeviationThresholds: true
+        name: LowNodeUtilization
+      plugins:
+        balance:
+          enabled:
+          - LowNodeUtilization
+    - name: balance-memory
+      pluginConfig:
+      - args:
+          labelSelector:
+            matchExpressions:
+            - key: job-name
+              operator: DoesNotExist
+            - key: oneill.net/gpu
+              operator: DoesNotExist
+          podProtections:
+            defaultDisabled:
+            - PodsWithLocalStorage
+        name: DefaultEvictor
+      - args:
+          evictionLimits:
+            node: 10
+          targetThresholds:
+            memory: 5
+          thresholds:
+            memory: 10
+          useDeviationThresholds: true
+        name: LowNodeUtilization
+      plugins:
+        balance:
+          enabled:
+          - LowNodeUtilization
+
