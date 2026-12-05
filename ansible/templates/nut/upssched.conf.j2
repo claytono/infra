@@ -11,19 +11,24 @@ AT LOWBATT * START-TIMER shutdown 30
 AT FSD * EXECUTE shutdown
 
 {% elif nut_notify_email is defined %}
-# Server: email notifications
+# Server: email notifications. Each UPS has its own timers, so an email
+# names the UPS that raised it. An outage that ends before its timer runs
+# out sends nothing, because the recovery cancels the timer. A recovery
+# is emailed only after its outage was: CANCEL-TIMER runs its command
+# when there is no timer left to cancel. Losing contact for less than
+# five minutes, as when a package upgrade restarts NUT, is not worth an
+# email.
 CMDSCRIPT /etc/nut/notify-email.sh
 
-AT ONBATT * START-TIMER onbatt_timer 15
-AT ONLINE * START-TIMER online_timer 15
-AT LOWBATT * START-TIMER lowbatt_timer 15
-AT COMMBAD * START-TIMER commbad_timer 15
-AT COMMOK * START-TIMER commok_timer 15
-
-AT onbatt_timer * EXECUTE onbatt_timer
-AT online_timer * EXECUTE online_timer
-AT lowbatt_timer * EXECUTE lowbatt_timer
-AT commbad_timer * EXECUTE commbad_timer
-AT commok_timer * EXECUTE commok_timer
+{% for ups in nut_ups %}
+{#   As ntd.nut names it in upsmon.conf's MONITOR lines; nut_host is that role's default #}
+{%   set host = nut_host | default('localhost') %}
+{%   set monitored = ups.name ~ ('@' ~ host if host else '') %}
+AT ONBATT {{ monitored }} START-TIMER onbatt-{{ ups.name }} 15
+AT ONLINE {{ monitored }} CANCEL-TIMER onbatt-{{ ups.name }} online-{{ ups.name }}
+AT COMMBAD {{ monitored }} START-TIMER commbad-{{ ups.name }} 300
+AT COMMOK {{ monitored }} CANCEL-TIMER commbad-{{ ups.name }} commok-{{ ups.name }}
+AT LOWBATT {{ monitored }} EXECUTE lowbatt-{{ ups.name }}
+{% endfor %}
 
 {% endif %}
