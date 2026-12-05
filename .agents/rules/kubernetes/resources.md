@@ -13,9 +13,8 @@ OOM-kill a workload exactly when it needs headroom.
 
 Every namespace defined in this repo is labeled
 `goldilocks.fairwinds.com/enabled: "true"`, so Goldilocks creates a VPA for each
-workload it can target. Workloads VPA can't target, such as custom controllers
-without a `/scale` subresource like the actions-runner-controller runners,
-simply run without requests.
+workload it can target. Workloads VPA can't target, such as pods owned by a
+custom controller without a `/scale` subresource, simply run without requests.
 
 `.kyverno/policies/require-goldilocks-vpa-config.yaml` requires every Namespace
 manifest to carry that label and both VPA annotations. It checks the annotations
