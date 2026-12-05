@@ -52,6 +52,12 @@
     ca_file: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
   bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
 
+  # The apiserver keeps histograms for every kind of request it has served
+  # since it started, so its metrics grow until it restarts and pass vmagent's
+  # 16 MiB default. The limit applies before relabeling, so dropping series
+  # can't bring it under.
+  max_scrape_size: 32MiB
+
   # Keep only the https port of default/kubernetes: one target per apiserver.
   relabel_configs:
   - source_labels:
