@@ -1,21 +1,17 @@
 #!/bin/bash
 # NUT notify-email.sh: Send email on NUT events
-# Called by upssched-cmd.sh
+# upssched runs this with one argument, "<event>-<ups>", from
+# upssched.conf. The event and UPS come from that argument, not from
+# UPSNAME or NOTIFYTYPE: when a timer runs out, those still hold
+# whatever event first started upssched's timer daemon.
 
 EMAIL="{{ nut_notify_email | default('root@localhost') }}"
 HOSTNAME=$(hostname)
-EVENT="${1%_timer}"
-UPSNAME="$UPSNAME"
+EVENT="${1%%-*}"
+UPS="${1#*-}"
 DATE="$(date)"
-SUBJECT="[NUT] $EVENT on $UPSNAME/$HOSTNAME"
+SUBJECT="[NUT] $EVENT on $UPS/$HOSTNAME"
 
-BODY=$(printf "NUT event: %s\n\n==== Event Details ====\nUPS: %s\nHost: %s\nDate: %s\n" "$EVENT" "$UPSNAME" "$HOSTNAME" "$DATE")
-
-if [ -n "$NOTIFYTYPE" ]; then
-  BODY="$BODY$(printf "  Type: %s\n" "$NOTIFYTYPE")"
-fi
-if [ -n "$NOTIFYMSG" ]; then
-  BODY="$BODY$(printf "  Message: %s\n" "$NOTIFYMSG")"
-fi
+BODY=$(printf "NUT event: %s\n\n==== Event Details ====\nUPS: %s\nHost: %s\nDate: %s\n" "$EVENT" "$UPS" "$HOSTNAME" "$DATE")
 
 printf "To: %s\nSubject: %s\n\n%s" "$EMAIL" "$SUBJECT" "$BODY" | /usr/sbin/sendmail -t

@@ -91,9 +91,14 @@ parent:
             url: http://prometheus-pve-exporter.o11y.svc:9221/pve?target=p1.oneill.net&cluster=1&node=0
           - name: proxmox-p1
             url: http://prometheus-pve-exporter.o11y.svc:9221/pve?target=p1.oneill.net&cluster=0&node=1
-    # Replaces the stock health.d/cpu.conf. The stock 10min_cpu_usage alert
-    # fired on every short burst, such as minuspod transcribing a podcast
-    # episode; averaging over an hour only alerts on sustained saturation.
+    # Replaces the stock cpu.conf from the netdata/netdata:v2.12.3 image,
+    # which the netdata Helm chart 3.7.179 in Chart.yaml deploys. See
+    # .agents/rules/upstream-copies.md. Netdata loads this copy, mounted at
+    # the path below, in place of the stock file. Upstream's version is
+    # src/health/health.d/cpu.conf in the netdata/netdata repository. The
+    # stock 10min_cpu_usage alert fired on every short burst, such as
+    # minuspod transcribing a podcast episode; averaging over an hour only
+    # alerts on sustained saturation.
     # The iowait and steal alerts are copied unchanged. All hosts are Linux,
     # so the stock Windows and FreeBSD variants are left out.
     health-cpu:
@@ -145,6 +150,67 @@ parent:
         summary: System CPU steal time
         info: Average CPU steal time over the last 20 minutes
         to: silent
+    # Replaces the stock upsd.conf from the netdata/netdata:v2.12.3 image,
+    # which the netdata Helm chart 3.7.179 in Chart.yaml deploys. See
+    # .agents/rules/upstream-copies.md. Netdata loads this copy, mounted at
+    # the path below, in place of the stock file. Upstream's version is
+    # src/health/health.d/upsd.conf in the netdata/netdata repository.
+    # The stock upsd_ups_last_collected_secs alert notified when infra1
+    # went 5 seconds without UPS data, which happens whenever a package
+    # upgrade restarts NUT. This copy sends a notification only once the
+    # alert has stayed in one state for 5 minutes, so a brief restart sends
+    # nothing. The wait restarts when the alert turns critical a minute in,
+    # so a real outage is reported after about 6 minutes. The stock
+    # multiplier is left out, because it would stretch that to about 8½.
+    # The other two alerts are copied unchanged.
+    health-upsd:
+      enabled: true
+      path: /etc/netdata/health.d/upsd.conf
+      data: |
+        template: upsd_10min_ups_load
+        on: upsd.ups_load
+        class: Utilization
+        type: Power Supply
+        component: UPS
+        lookup: average -10m unaligned of load
+        units: %
+        every: 1m
+        warn: $this > (($status >= $WARNING)  ? (70) : (80))
+        crit: $this > (($status == $CRITICAL) ? (85) : (95))
+        delay: down 10m multiplier 1.5 max 1h
+        summary: UPS ${label:ups_name} load
+        info: UPS ${label:ups_name} average load over the last 10 minutes
+        to: sitemgr
+
+        template: upsd_ups_battery_charge
+        on: upsd.ups_battery_charge
+        class: Errors
+        type: Power Supply
+        component: UPS
+        lookup: average -60s unaligned of charge
+        units: %
+        every: 60s
+        warn: $this < 75
+        crit: $this < 40
+        delay: down 10m multiplier 1.5 max 1h
+        summary: UPS ${label:ups_name} battery charge
+        info: UPS ${label:ups_name} average battery charge over the last minute
+        to: sitemgr
+
+        template: upsd_ups_last_collected_secs
+        on: upsd.ups_load
+        class: Latency
+        type: Power Supply
+        component: UPS device
+        calc: $now - $last_collected_t
+        every: 10s
+        units: seconds ago
+        warn: $this > (($status >= $WARNING)  ? ($update_every) : ( 5 * $update_every))
+        crit: $this > (($status == $CRITICAL) ? ($update_every) : (60 * $update_every))
+        delay: up 5m down 5m
+        summary: UPS ${label:ups_name} last collected
+        info: UPS ${label:ups_name} number of seconds since the last successful data collection
+        to: sitemgr
 
   # Upstream defaults to `Default` but parent doesn't use hostNetwork
   dnsPolicy: ClusterFirst
