@@ -10,6 +10,13 @@ tcp_check() {
   timeout 5 bash -c "exec 3<>/dev/tcp/$1/$2" 2>/dev/null
 }
 
+# Whole seconds since boot
+uptime_seconds() {
+  local up _
+  read -r up _ < /proc/uptime
+  echo "${up%.*}"
+}
+
 # Received-packet counts, taken before and after the capture. On Wi-Fi the
 # chip's count comes from its per-AP counters (station dump), the kernel's
 # from the interface. The chip normally runs a steady few frames a second
@@ -104,14 +111,29 @@ case "$1" in
   repair)
     snapshot "network check failed (watchdog error ${2:-unknown})"
 {% if wifi_ssid is defined %}
-    # Restart Wi-Fi and report success so watchdog tests again. If ifup fails,
-    # fall through and let watchdog reboot now. ifup runs in a scope of its
-    # own so the wpa_supplicant it starts is not in watchdog.service's cgroup,
-    # where the next watchdog restart would kill it.
+    # Restart Wi-Fi. ifup runs in a scope of its own so the wpa_supplicant it
+    # starts is not in watchdog.service's cgroup, where the next watchdog
+    # restart would kill it. Its exit status is not the verdict: ifup can
+    # fail on a late step, such as waiting for IPv6 DAD, after the link is
+    # already up, so the test below decides.
     ifdown {{ network_watchdog_wifi_interface }}
     systemd-run --scope --quiet --description="Wi-Fi restarted by network watchdog" \
-      ifup {{ network_watchdog_wifi_interface }} && exit 0
+      ifup {{ network_watchdog_wifi_interface }}
 {% endif %}
+    # Test until a target answers, and keep trying for at least 30 seconds
+    # before giving up. A restarted link takes a few seconds to come up, and
+    # the 30 seconds leave a window to log in and stop watchdog before it
+    # reboots. The time comes from /proc/uptime, which does not jump when a
+    # Pi without a clock battery syncs its clock; the wall clock and Bash's
+    # SECONDS both do.
+    deadline=$(( $(uptime_seconds) + 30 ))
+    while :; do
+{% for target in network_watchdog_targets %}
+      tcp_check {{ target.address }} {{ target.port }} && exit 0
+{% endfor %}
+      [ "$(uptime_seconds)" -ge "$deadline" ] && break
+      sleep 2
+    done
     exit "${2:-1}"
     ;;
 esac

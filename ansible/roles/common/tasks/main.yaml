@@ -255,6 +255,28 @@
     - { name: "fs.inotify.max_user_watches", value: "1048576" }
     - { name: "fs.inotify.max_user_instances", value: "4096" }
 
+# ifup waits for IPv6 duplicate address detection on a static address. On
+# Wi-Fi that cannot finish before the link associates, so the wait times out
+# and ifup takes the interface back down. Without DAD the address is never
+# tentative and the wait passes at once. Hosts with static IPv6 addresses turn
+# DAD off on every interface; systemd-sysctl applies the glob at boot and to
+# each interface as it appears, which `sysctl -p` does not do.
+- name: "Skip IPv6 duplicate address detection on hosts with static IPv6"
+  ansible.builtin.copy:
+    content: |
+      # Managed by Ansible (roles/common).
+      net.ipv6.conf.*.accept_dad = 0
+    dest: /etc/sysctl.d/60-ipv6-no-dad.conf
+    mode: "0644"
+  when: common_static_ipv6
+  notify: Apply sysctl settings at boot
+
+- name: "Keep IPv6 duplicate address detection on hosts without static IPv6"
+  ansible.builtin.file:
+    path: /etc/sysctl.d/60-ipv6-no-dad.conf
+    state: absent
+  when: not common_static_ipv6
+
 - name: "Detect virtualization"
   ansible.builtin.command: systemd-detect-virt
   register: common_detect_virt

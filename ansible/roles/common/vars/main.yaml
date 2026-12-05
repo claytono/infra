@@ -22,3 +22,15 @@ common_packages_to_install:
   - openssh-client
 # renovate: datasource=github-releases depName=scottchiefbaker/dool depType=automerge
 common_dool_version: 1.3.8
+# Whether any interface the interfaces role configures has a static IPv6
+# address.
+common_static_ipv6: >-
+  {{
+    (
+      (interfaces_ether_interfaces | default([]))
+      + (interfaces_bridge_interfaces | default([]))
+      + (interfaces_bond_interfaces | default([]))
+    )
+    | selectattr('bootproto', 'equalto', 'static') | selectattr('ip6', 'defined')
+    | list | length > 0
+  }}

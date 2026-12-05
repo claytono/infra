@@ -16,6 +16,12 @@
   ansible.builtin.command: sysctl --system
   changed_when: true
 
+# The same service that applies /etc/sysctl.d at boot, including glob keys.
+- name: Apply sysctl settings at boot
+  ansible.builtin.service:
+    name: systemd-sysctl
+    state: restarted
+
 # systemd re-reads /etc/locale.conf on reload, so services started afterwards
 # get the new locale without a reboot.
 - name: Reload systemd manager
