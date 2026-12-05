@@ -14,6 +14,9 @@ repair-maximum = 1
 retry-timeout = {{ network_watchdog_timeout }}
 {% endif %}
 test-timeout = 60
+# The repair takes about 30 seconds for its snapshot, then tests for up to
+# about 40 more before giving up, which the default of 60 would cut short.
+repair-timeout = 120
 test-directory = /etc/watchdog.d
 
 realtime = yes
