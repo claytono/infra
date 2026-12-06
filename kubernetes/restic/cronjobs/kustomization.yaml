@@ -13,6 +13,7 @@ resources:
 - cronjob-hetzner-check.yaml
 - cronjob-hetzner-forget.yaml
 - cronjob-hetzner-main-copy.yaml
+- cronjob-hetzner-snapshot-sets.yaml
 - cronjob-hetzner-xtal-check.yaml
 - cronjob-hetzner-xtal-copy.yaml
 - cronjob-hetzner-xtal-forget.yaml
