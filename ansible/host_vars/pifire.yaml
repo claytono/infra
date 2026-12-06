@@ -33,3 +33,9 @@ restic_host_config:
   default:
     backup:
       schedule: "*-*-* 03:00:00"
+
+# Wi-Fi firmware 7.45.286 (firmware-brcm80211 rpt3) often fails to join after
+# a boot: on 2026-12-06 pifire took nine minutes to get back on the network.
+# rpt2 has the 7.45.265 firmware pifire ran before. Remove it once a fixed
+# firmware ships: https://github.com/claytono/infra/issues/3702
+onboard_wifi_firmware_version: "1:20260519-1~bpo13+1+rpt2"

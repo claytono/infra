@@ -116,6 +116,40 @@
   when: "'pi' in group_names"
   tags: onboard_wifi
 
+# Holds the onboard Wi-Fi firmware at onboard_wifi_firmware_version, for when
+# a firmware update breaks Wi-Fi. Raspberry Pi's archive lists only the newest
+# version, so the package comes from its pool. The firmware loads at boot, so
+# a downgrade takes effect at the next one. Removing the variable leaves the
+# hold in place; run `apt-mark unhold firmware-brcm80211` on the host.
+- name: Read installed Wi-Fi firmware version
+  ansible.builtin.command:
+    cmd: dpkg-query -W -f=${Version} firmware-brcm80211
+  register: common_wifi_firmware_installed
+  changed_when: false
+  failed_when: false
+  when: onboard_wifi_firmware_version is defined
+  tags: onboard_wifi
+
+# The apt module downloads a URL before comparing versions, so only call it
+# when the installed version differs.
+- name: Install the pinned Wi-Fi firmware
+  ansible.builtin.apt:
+    deb: >-
+      https://archive.raspberrypi.com/debian/pool/main/f/firmware-nonfree/firmware-brcm80211_{{
+      onboard_wifi_firmware_version | regex_replace('^[0-9]+:', '') }}_all.deb
+    allow_downgrade: true
+  when:
+    - onboard_wifi_firmware_version is defined
+    - common_wifi_firmware_installed.stdout != onboard_wifi_firmware_version
+  tags: onboard_wifi
+
+- name: Hold the Wi-Fi firmware package
+  ansible.builtin.dpkg_selections:
+    name: firmware-brcm80211
+    selection: hold
+  when: onboard_wifi_firmware_version is defined
+  tags: onboard_wifi
+
 - name: "Check if Proxmox is installed"
   ansible.builtin.stat:
     path: /usr/bin/pvesh
