@@ -6,8 +6,27 @@
     mode: "0755"
   loop:
     - "{{ matter_data_dir }}"
-    - "{{ matter_data_dir }}/server-data"
     - "{{ matter_otbr_data_dir }}"
+
+# The matter.js server runs as UID 1000 inside its container, so it needs to
+# own its data directory and the fabric files in it. The directory holds the
+# fabric's CA and node credentials, so only that user can enter it; the files'
+# own modes are left alone.
+- name: Create Matter server data directory
+  ansible.builtin.file:
+    path: "{{ matter_data_dir }}/server-data"
+    state: directory
+    owner: "1000"
+    group: "1000"
+    mode: "0700"
+
+- name: Give the Matter server its data files
+  ansible.builtin.file:
+    path: "{{ matter_data_dir }}/server-data"
+    state: directory
+    owner: "1000"
+    group: "1000"
+    recurse: true
 
 - name: Configure IPv6 route learning for Thread border routers
   ansible.posix.sysctl:

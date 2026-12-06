@@ -18,7 +18,9 @@ http:
         certResolver: letsencrypt
 
     otbr-api:
-      rule: "Host(`{{ matter_otbr_hostname }}`) && (PathPrefix(`/node`) || PathPrefix(`/diagnostics`) || PathPrefix(`/v1`))"
+      # python-otbr-api probes /api/actions to detect the REST key format; if
+      # the web UI answers it with a 404, HA writes PascalCase keys.
+      rule: "Host(`{{ matter_otbr_hostname }}`) && (PathPrefix(`/node`) || PathPrefix(`/diagnostics`) || PathPrefix(`/v1`) || PathPrefix(`/api`))"
       entryPoints:
         - websecure
       service: otbr-api

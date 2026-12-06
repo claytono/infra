@@ -32,7 +32,7 @@ services:
     container_name: matter-server
     restart: unless-stopped
     network_mode: host
-    # AppArmor unconfined required for D-Bus and Bluetooth access
+    # AppArmor unconfined required for D-Bus access to BlueZ
     security_opt:
       - apparmor=unconfined
     volumes:
@@ -40,13 +40,22 @@ services:
       - /run/dbus:/run/dbus:ro
     environment:
       TZ: America/New_York
-    command: ["--storage-path", "/data", "--bluetooth-adapter", "0"]
+      STORAGE_PATH: /data
+      PRIMARY_INTERFACE: {{ matter_backbone_interface }}
+      # The container runs unprivileged, so Bluetooth goes through BlueZ over
+      # D-Bus instead of a raw HCI socket.
+      NOBLE_BINDINGS: dbus
+      BLUETOOTH_ADAPTER: "0"
+    # The image ships a health check script, but its HEALTHCHECK is lost in the
+    # OCI image format, so compose has to run it. The timings are upstream's;
+    # the long start period covers the first-start data migration.
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/healthcheck.sh"]
+      interval: 60s
+      timeout: 10s
+      start_period: 900s
+      start_interval: 5s
+      retries: 6
     depends_on:
       otbr:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:5580"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s

@@ -2,7 +2,7 @@
 # renovate: datasource=docker
 matter_otbr_image: "openthread/border-router:latest@sha256:b109d0932cb59deadb8e08f1714e27374549c2163b72def4c404919cbc2b45f9"
 # renovate: datasource=docker
-matter_server_image: "ghcr.io/home-assistant-libs/python-matter-server:8.1.0@sha256:170aa093ce91c76cde4cc390918307590f0f5558fcec93f913af3cb019e6562a"
+matter_server_image: "ghcr.io/matter-js/matterjs-server:1.6.0@sha256:9eb98c839d0b4b07f9230b96ad52de570f7f2a7c286c5992b4c04b6b26c08a3f"
 
 matter_data_dir: /etc/matter
 # OTBR stores both Thread and border-router state below /data in the container.
