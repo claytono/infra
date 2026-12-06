@@ -668,7 +668,7 @@
     },
     {
       "description": "Home Assistant: One month behind latest (auto-managed)",
-      "allowedVersions": "/^2026\\.10\\./",
+      "allowedVersions": "/^2026\\.11\\./",
       "matchDatasources": [
         "docker",
         "custom.docker-first-seen"
