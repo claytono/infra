@@ -6,7 +6,7 @@ resource "cloudflare_zero_trust_access_policy" "seerr_allow_emails" {
   account_id       = local.cloudflare_account_id
   name             = "Allow Seerr users"
   decision         = "allow"
-  session_duration = "24h"
+  session_duration = "720h" # Overrides the application's; policy default is 24h
 
   include = [for email in local.seerr_access_emails : {
     email = { email = trimspace(email) }
