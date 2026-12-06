@@ -5,6 +5,7 @@ kind: Kustomization
 namespace: restic
 
 resources:
+- vmrule-restic.yaml
 - cronjobs
 - rest-server
 - shared
@@ -20,6 +21,7 @@ configMapGenerator:
   - body-start.txt
   - body-success.txt
   - body-failure.txt
+  - push-snapshot-sets
   name: resticprofile-config
   options:
     disableNameSuffixHash: true

@@ -1,0 +1,57 @@
+---
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMRule
+
+metadata:
+  name: restic
+
+spec:
+  groups:
+  - name: restic.rules
+    rules:
+    # A set is one host and its list of paths in a Hetzner repository (see
+    # push-snapshot-sets). One that has stopped getting snapshots needs a
+    # decision: fix its backups, forget it, or add it here. voron2 and
+    # gasherbrum are powered off, and their last snapshot is kept on purpose.
+    - alert: ResticSnapshotSetStale
+      expr: >
+        time() - restic_snapshot_set_latest_timestamp_seconds{host!~"voron2|gasherbrum"}
+        > 14 * 86400
+      annotations:
+        message: >-
+          {{ $labels.repository }}: {{ $labels.host }} {{ $labels.paths }} has had
+          no new snapshot for {{ $value | humanizeDuration }}
+    # The sets are pushed every morning. Pushgateway forgets them when it
+    # restarts, so a repository that has been missing for two days counts too.
+    # The last push time is taken from the past two days rather than now, so a
+    # restart after the pushes stopped doesn't hide it, and per repository,
+    # because the series from before a restart carries the old pod's address
+    # as instance. The absence checks drop exported_job so that every branch
+    # gives the alert the same labels, and it stays one alert when the cause
+    # changes.
+    - alert: ResticSnapshotSetsNotPushed
+      expr: >
+        time() - max by (repository) (max_over_time(push_time_seconds{exported_job="restic-snapshot-sets"}[2d]))
+        > 2 * 86400
+        or label_del(
+          absent_over_time(push_time_seconds{exported_job="restic-snapshot-sets", repository="hetzner-main"}[2d]),
+          "exported_job")
+        or label_del(
+          absent_over_time(push_time_seconds{exported_job="restic-snapshot-sets", repository="hetzner-xtal"}[2d]),
+          "exported_job")
+      annotations:
+        message: >-
+          resticprofile-hetzner-snapshot-sets hasn't pushed {{ $labels.repository }}'s
+          sets for two days, so ResticSnapshotSetStale can't see them
+    # The Storage Box holds 5 TiB, shared by both restic repositories and
+    # Velero; rclone-exporter measures each. A prune briefly needs room for
+    # the packs it rewrites, about 235 GiB for xtal, before it frees any.
+    # The exporter's probes sometimes time out, so this takes each remote's
+    # largest size over the last day.
+    - alert: StorageBoxFilling
+      expr: >
+        sum(max_over_time(rclone_remote_size_bytes{instance=~"hetzner_.+"}[1d]))
+        / (5 * 2^40) > 0.85
+      annotations:
+        message: >-
+          The Hetzner Storage Box is {{ $value | humanizePercentage }} full

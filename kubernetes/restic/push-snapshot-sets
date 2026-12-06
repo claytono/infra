@@ -1,0 +1,90 @@
+#!/bin/sh
+# Pushes the time of the newest snapshot in each set of the Hetzner
+# repositories to Pushgateway, where ResticSnapshotSetStale
+# (vmrule-restic.yaml) watches for a set that stops getting new snapshots: a
+# host that stopped backing up, was renamed or was retired, or a change to
+# the paths a host backs up. A set is one host and its list of paths, the
+# same grouping forget uses, so each set is kept or expired on its own.
+#
+# Usage: push-snapshot-sets PROFILE REPOSITORY [PROFILE REPOSITORY]...
+# PROFILE names a profile in profiles.yaml, and REPOSITORY becomes the
+# metrics' repository label.
+
+set -eu
+
+pushgateway=${PUSHGATEWAY_URL:-https://pushgateway.k.oneill.net}
+metric=restic_snapshot_set_latest_timestamp_seconds
+
+# Converts restic's RFC 3339 time, in the zone of the host that made the
+# snapshot, to Unix seconds. The image's date and awk can't parse a zone
+# offset themselves.
+to_epoch() {
+	parts=$(printf '%s\n' "$1" | sed -En 's/^([0-9-]+)T([0-9:]+)(\.[0-9]+)?(Z|([+-])([0-9]{2}):([0-9]{2}))$/\1 \2 \5 \6 \7/p')
+	[ -n "$parts" ] || {
+		echo "can't parse snapshot time: $1" >&2
+		return 1
+	}
+	# shellcheck disable=SC2086 # split the fields on purpose
+	set -- $parts
+	seconds=$(date -u -d "$1 $2" +%s) || return 1
+	if [ $# -eq 5 ]; then
+		offset=$((${4#0} * 3600 + ${5#0} * 60))
+		if [ "$3" = + ]; then
+			seconds=$((seconds - offset))
+		else
+			seconds=$((seconds + offset))
+		fi
+	fi
+	echo "$seconds"
+}
+
+# push runs on the left of ||, where sh ignores set -e, so each step
+# returns on failure itself.
+push() {
+	profile=$1 repository=$2
+	# --no-lock: listing reads only the snapshot files, so it doesn't have
+	# to wait for a prune that holds the exclusive lock for hours.
+	json=$(resticprofile --quiet --config /resticprofile-config/profiles.yaml \
+		--name "$profile" snapshots --no-lock --latest 1 \
+		--group-by host,paths --json) || return 1
+
+	# Each group is one set and, with --latest 1, holds only its newest
+	# snapshot, whose first field is its time.
+	body=$(printf '%s\n' "$json" | sed 's/{"group_key":/\n&/g' | while IFS= read -r group; do
+		case $group in '{"group_key":'*) ;; *) continue ;; esac
+		host=$(printf '%s\n' "$group" | sed -n 's/^{"group_key":{"hostname":"\([^"]*\)".*/\1/p')
+		paths=$(printf '%s\n' "$group" | sed -n 's/^{"group_key":{[^}]*"paths":\[\([^]]*\)\].*/\1/p' |
+			sed 's/","/,/g; s/"//g')
+		time=$(printf '%s\n' "$group" | sed -n 's/.*"snapshots":\[{"time":"\([^"]*\)".*/\1/p')
+		seconds=$(to_epoch "$time") || {
+			echo "$repository: $host $paths: no usable snapshot time" >&2
+			exit 1
+		}
+		echo "$metric{host=\"$host\",paths=\"$paths\"} $seconds"
+	done) || return 1
+
+	# An empty push would wipe the repository's sets and hide every one
+	# from the alert.
+	[ -n "$body" ] || {
+		echo "$repository: no snapshots listed" >&2
+		return 1
+	}
+	echo "$repository:"
+	echo "$body"
+
+	# PUT replaces everything pushed for the repository before, so a set
+	# that forget removed entirely drops out.
+	printf '# TYPE %s gauge\n%s\n' "$metric" "$body" |
+		curl -fsS -X PUT --data-binary @- \
+			"$pushgateway/metrics/job/restic-snapshot-sets/repository/$repository" ||
+		return 1
+}
+
+# A repository that fails still lets the others push, and the Job fails at
+# the end so the failure shows.
+failed=0
+while [ $# -ge 2 ]; do
+	push "$1" "$2" || failed=1
+	shift 2
+done
+exit "$failed"

@@ -1,0 +1,100 @@
+---
+# Lists the sets in both Hetzner repositories and pushes each set's newest
+# snapshot time to Pushgateway for ResticSnapshotSetStale (see
+# ../push-snapshot-sets). Every backup except flux's reaches Hetzner, either
+# directly or through the daily copies from the NAS, so a set that stops
+# growing there also catches a copy that stopped. It runs after the 5:18 and
+# 5:48 AM copies. flux is left out on purpose: it is a Vultr server, so its
+# repository on the NAS is already its off-site copy and isn't copied to
+# Hetzner.
+apiVersion: batch/v1
+kind: CronJob
+
+metadata:
+  name: resticprofile-hetzner-snapshot-sets
+  labels:
+    app.kubernetes.io/instance: restic
+    app.kubernetes.io/name: resticprofile
+    app.kubernetes.io/component: resticprofile
+
+spec:
+  schedule: 0 9 * * *
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 300
+  suspend: false
+  jobTemplate:
+    spec:
+      template:
+        metadata:
+          labels:
+            resticprofile: hetzner-snapshot-sets
+            app.kubernetes.io/instance: restic
+            app.kubernetes.io/name: resticprofile
+            app.kubernetes.io/component: resticprofile
+        spec:
+          hostname: rp-kube
+          restartPolicy: OnFailure
+          affinity:
+            podAntiAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+              - labelSelector:
+                  matchExpressions:
+                  - key: resticprofile
+                    operator: Exists
+                topologyKey: kubernetes.io/hostname
+          containers:
+          - name: resticprofile
+            command:
+            - sh
+            - /resticprofile-config/push-snapshot-sets
+            - hetzner
+            - hetzner-main
+            - xtal-hetzner
+            - hetzner-xtal
+            image: creativeprojects/resticprofile
+            imagePullPolicy: IfNotPresent
+            envFrom:
+            - secretRef:
+                name: resticprofile
+            - secretRef:
+                name: resticprofile-rclone-hetzner-main
+            - secretRef:
+                name: resticprofile-rclone-hetzner-xtal
+            env:
+            - name: RCLONE_CONFIG
+              value: /rclone-config/rclone.conf
+            - name: RESTIC_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: resticprofile
+                  key: RESTIC_PASSWORD
+            volumeMounts:
+            - mountPath: /rclone-config
+              name: rclone-config
+            - mountPath: /resticprofile-config
+              name: resticprofile-config
+            - mountPath: /tmp
+              name: scratch
+            - mountPath: /cache
+              name: cache
+          volumes:
+          - name: rclone-config
+            configMap:
+              name: rclone-config
+              items:
+              - key: rclone.conf
+                path: rclone.conf
+          - name: resticprofile-config
+            configMap:
+              name: resticprofile-config
+          - name: scratch
+            emptyDir: {}
+          - name: cache
+            persistentVolumeClaim:
+              claimName: resticprofile-cache
+    metadata:
+      labels:
+        app.kubernetes.io/instance: restic
+        app.kubernetes.io/name: resticprofile
+        app.kubernetes.io/component: resticprofile
