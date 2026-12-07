@@ -37,7 +37,7 @@ spec:
       # Work around the image's startup hook calling s6-setuidgid when already
       # non-root by running its config migration directly before Hermes.
       - name: hermes-config-migrate
-        image: docker.io/nousresearch/hermes-agent:v0.23.1@sha256:276d44685c65c0cb2a25f190b63c65c8906f9dc76486fb1c05ae71b5826bda08
+        image: docker.io/nousresearch/hermes-agent:v0.23.3@sha256:3e9fe4c6ef36490f43aa0d0d80f9df64e9c92a576eee3042f1a97c8813c05355
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -72,7 +72,7 @@ spec:
       # npm 12 blocks dependency install scripts unless package.json allows
       # them, and Claude Code's postinstall is what links its native binary.
       - name: claude-code-install
-        image: docker.io/nousresearch/hermes-agent:v0.23.1@sha256:276d44685c65c0cb2a25f190b63c65c8906f9dc76486fb1c05ae71b5826bda08
+        image: docker.io/nousresearch/hermes-agent:v0.23.3@sha256:3e9fe4c6ef36490f43aa0d0d80f9df64e9c92a576eee3042f1a97c8813c05355
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -175,7 +175,7 @@ spec:
           readOnly: true
       containers:
       - name: hermes
-        image: docker.io/nousresearch/hermes-agent:v0.23.1@sha256:276d44685c65c0cb2a25f190b63c65c8906f9dc76486fb1c05ae71b5826bda08
+        image: docker.io/nousresearch/hermes-agent:v0.23.3@sha256:3e9fe4c6ef36490f43aa0d0d80f9df64e9c92a576eee3042f1a97c8813c05355
         args:
         - gateway
         - run
