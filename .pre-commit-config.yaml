@@ -122,7 +122,7 @@ repos:
     exclude: ^ansible/roles/unattended_upgrades/files/apt_info\.py$
 
 - repo: https://github.com/igorshubovych/markdownlint-cli
-  rev: v0.50.0
+  rev: v0.50.1
   hooks:
   - id: markdownlint
 
