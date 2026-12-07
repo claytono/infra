@@ -10,7 +10,7 @@ bats: 1.14.0
 ccache: 4.14.3
 curl: 8.23.0
 efficient-compression-tool: 0.9.5
-go-unifi-mcp: 01a637fe776394aa244cd8e2279f8f56c8c7a67b
+go-unifi-mcp: ad239f733397a94e23c1a39113b7b9af529c1963
 jq: 1.8.2
 kopia: 0.23.1
 kubecolor: 0.9.0
@@ -23,14 +23,14 @@ logcli: 3.6.4
 mcp-cli: 0.3.0-post
 mosquitto: 2.1.4
 nodejs: 24.22.3
-opentofu: 1.13.10
+opentofu: 1.13.11
 pluto: 5.24.5
 pre-commit: 4.7.0
 python3: 3.14.10-env
 rclone: 1.76.0
 skopeo: 1.25.2
 tflint: 0.66.0
-uv: 0.13.9
+uv: 0.13.10
 velero: 1.18.4
 yamlfix: 1.19.1
 yq-go: 4.54.1
