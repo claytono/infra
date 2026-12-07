@@ -112,7 +112,7 @@ repos:
     args: [-i, '2', -ci]
 
 - repo: https://github.com/astral-sh/ruff-pre-commit
-  rev: v0.17.5
+  rev: v0.17.6
   hooks:
   # apt_info.py is vendored unmodified from upstream.
   - id: ruff
