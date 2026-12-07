@@ -11,7 +11,7 @@ metadata:
     app.kubernetes.io/component: repo-server
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: argocd
-    app.kubernetes.io/version: "v3.6.1"
+    app.kubernetes.io/version: "v3.6.2"
 spec:
   replicas: 1
   revisionHistoryLimit: 3
@@ -28,7 +28,7 @@ spec:
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: argocd-repo-server
         app.kubernetes.io/part-of: argocd
-        app.kubernetes.io/version: v3.6.1
+        app.kubernetes.io/version: v3.6.2
     spec:
       securityContext:
         seccompProfile:
@@ -38,7 +38,7 @@ spec:
       automountServiceAccountToken: true
       containers:
       - name: repo-server
-        image: quay.io/argoproj/argocd:v3.6.1
+        image: quay.io/argoproj/argocd:v3.6.2
         imagePullPolicy: IfNotPresent
         args:
         - /usr/local/bin/argocd-repo-server
@@ -400,7 +400,7 @@ spec:
         - '-c'
         args:
         - /bin/cp --update=none /usr/local/bin/argocd /var/run/argocd/argocd && /bin/ln -sf /var/run/argocd/argocd /var/run/argocd/argocd-cmp-server
-        image: quay.io/argoproj/argocd:v3.6.1
+        image: quay.io/argoproj/argocd:v3.6.2
         imagePullPolicy: IfNotPresent
         name: copyutil
         resources:

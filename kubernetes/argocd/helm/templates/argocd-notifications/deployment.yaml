@@ -11,7 +11,7 @@ metadata:
     app.kubernetes.io/component: notifications-controller
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/part-of: argocd
-    app.kubernetes.io/version: "v3.6.1"
+    app.kubernetes.io/version: "v3.6.2"
 spec:
   replicas: 1
   revisionHistoryLimit: 3
@@ -30,7 +30,7 @@ spec:
         app.kubernetes.io/managed-by: Helm
         app.kubernetes.io/name: argocd-notifications-controller
         app.kubernetes.io/part-of: argocd
-        app.kubernetes.io/version: v3.6.1
+        app.kubernetes.io/version: v3.6.2
     spec:
       securityContext:
         seccompProfile:
@@ -40,7 +40,7 @@ spec:
       automountServiceAccountToken: true
       containers:
         - name: notifications-controller
-          image: quay.io/argoproj/argocd:v3.6.1
+          image: quay.io/argoproj/argocd:v3.6.2
           imagePullPolicy: IfNotPresent
           args:
             - /usr/local/bin/argocd-notifications
