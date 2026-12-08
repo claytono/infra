@@ -20,6 +20,7 @@ resource "tailscale_acl" "main" {
             "tag:restic": ["tag:k8s-operator"],
             "tag:healthchecks": ["tag:k8s-operator"],
             "tag:netdata": ["tag:k8s-operator"],
+            "tag:loki-push": ["tag:k8s-operator"],
             "tag:byparr": ["tag:k8s-operator"],
             "tag:camofox": ["tag:k8s-operator"],
             "tag:felix": ["tag:k8s-operator"],
@@ -67,6 +68,14 @@ resource "tailscale_acl" "main" {
                 "src":    ["tag:flux"],
                 "proto":  "tcp",
                 "dst":    ["tag:netdata:19999"],
+            },
+
+            // Allow flux to push its logs to Loki
+            {
+                "action": "accept",
+                "src":    ["tag:flux"],
+                "proto":  "tcp",
+                "dst":    ["tag:loki-push:443"],
             },
 
             // Allow GitHub Actions to reach ArgoCD and Semaphore

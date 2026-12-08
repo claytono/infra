@@ -1,0 +1,16 @@
+#!/bin/sh
+# Managed by Ansible (syslog_ng_forwarder). update-ca-certificates runs this
+# after changing the bundle. syslog-ng reads its CA file from a copy in /run,
+# so refresh the copy and reload: a reload builds new HTTP connections that
+# load the new copy and keeps the messages queued for Loki, which a restart
+# would drop. The copy is renamed into place, so a failed copy leaves the old
+# bundle intact and skips the reload.
+set -e
+systemctl -q is-active syslog-ng.service || exit 0
+tmp=/run/syslog-ng/ca-certificates.crt.new
+cp /etc/ssl/certs/ca-certificates.crt "$tmp" || {
+  rm -f "$tmp"
+  exit 1
+}
+mv "$tmp" /run/syslog-ng/ca-certificates.crt
+systemctl reload syslog-ng.service

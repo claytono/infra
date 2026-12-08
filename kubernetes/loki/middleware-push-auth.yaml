@@ -1,0 +1,11 @@
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+
+metadata:
+  name: push-auth
+
+spec:
+  basicAuth:
+    secret: loki-push-auth
+    realm: Loki push

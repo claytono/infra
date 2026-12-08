@@ -30,6 +30,10 @@ restic_host_config:
     repository: "rest:https://{{ '{{' }} $repo_username {{ '}}' }}:{{ '{{' }} $repo_password {{ '}}' }}@restic.cow-banjo.ts.net/{{ ansible_facts['hostname'] }}"
 netdata_parent: netdata.cow-banjo.ts.net
 netdata_streaming_skip_tls_verify: true
+# flux pushes its logs over Tailscale, through a route with no basic auth
+# (kubernetes/loki/tailscale-ingress-push.yaml).
+syslog_ng_forwarder_url: https://loki-push.cow-banjo.ts.net/loki/api/v1/push
+syslog_ng_forwarder_basic_auth: false
 
 unattended_upgrades_automatic_reboot: true
 unattended_upgrades_automatic_reboot_time: "04:00"

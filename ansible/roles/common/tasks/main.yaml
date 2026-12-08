@@ -116,6 +116,49 @@
   when: "'pi' in group_names"
   tags: onboard_wifi
 
+# ramoops keeps the kernel's console output in reserved RAM that survives a
+# warm reset, so the messages from before a watchdog reboot can be read
+# afterwards (systemd-pstore moves them to /var/lib/systemd/pstore). On a Pi
+# the plain overlay name maps to ramoops-pi4 or ramoops-pi5. 1 MiB of console
+# log covers minutes of rate-limited error messages. Takes effect at the next
+# boot.
+- name: Configure ramoops
+  ansible.builtin.blockinfile:
+    path: /boot/firmware/config.txt
+    marker: "# {mark} ANSIBLE MANAGED BLOCK ramoops"
+    block: |
+      [all]
+      dtoverlay=ramoops,total-size=0x200000,record-size=0x10000,console-size=0x100000
+  when: "'pi' in group_names"
+  tags: ramoops
+
+# Nothing is attached to the Pis' serial ports. With every kernel message
+# going to the consoles (below), printk would wait for each one to go out
+# at 115200 baud. Takes effect at the next boot.
+- name: Disable the serial console
+  ansible.builtin.replace:
+    path: /boot/firmware/cmdline.txt
+    regexp: "console=serial0,115200 "
+    replace: ""
+  when: "'pi' in group_names"
+  tags: ramoops
+
+# The ramoops console records only messages below the console log level.
+# Level 7 lets everything above debug through to every console, including
+# USB disconnects (info) and I/O errors (err). Raspberry Pi OS sets printk
+# in /etc/sysctl.d/98-rpi.conf, so this file has to sort after it. Applied
+# at the next boot, together with removing the serial console, or earlier if
+# a sysctl reload in this role runs.
+- name: Send all kernel messages to the consoles
+  ansible.posix.sysctl:
+    name: kernel.printk
+    value: "7 4 1 7"
+    state: present
+    sysctl_file: /etc/sysctl.d/99-ramoops.conf
+    reload: false
+  when: "'pi' in group_names"
+  tags: ramoops
+
 # Holds the onboard Wi-Fi firmware at onboard_wifi_firmware_version, for when
 # a firmware update breaks Wi-Fi. Raspberry Pi's archive lists only the newest
 # version, so the package comes from its pool. The firmware loads at boot, so

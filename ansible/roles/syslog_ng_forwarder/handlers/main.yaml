@@ -1,0 +1,6 @@
+---
+- name: Restart syslog-ng
+  ansible.builtin.systemd:
+    name: syslog-ng.service
+    state: restarted
+    daemon_reload: true

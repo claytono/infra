@@ -1,0 +1,120 @@
+---
+# syslog-ng forwards journal and kernel messages to Loki and should read
+# nothing from the root disk once it is running, so it keeps working when a
+# host's root disk disappears while the network stays up. Its CA bundle copy
+# and its persist and control files live in /run. The one exception is DNS:
+# a new HTTPS connection resolves the push URL's host name.
+
+# syslog-ng-core and rsyslog both provide system-log-daemon. Removing rsyslog
+# here lets dpkg stop it, which the install below would not do.
+- name: Remove rsyslog
+  ansible.builtin.apt:
+    name: rsyslog
+    state: absent
+
+# The package would start syslog-ng with its stock configuration, and the
+# daemon reload that adds the syslog.service alias can lose track of that
+# process, leaving it running beside the configured one. policy_rc_d keeps
+# the package from starting it; the tasks below start it once configured.
+- name: Install syslog-ng with its HTTP destination
+  ansible.builtin.apt:
+    name:
+      - syslog-ng-core
+      - syslog-ng-mod-http
+    state: present
+    policy_rc_d: 101
+
+# Needed by the syntax check below and the first start; the unit's
+# ExecStartPre refreshes the copy on every start.
+- name: Create syslog-ng's runtime directory
+  ansible.builtin.file:
+    path: /run/syslog-ng
+    state: directory
+    mode: "0755"
+
+- name: Copy the CA bundle to syslog-ng's runtime directory
+  ansible.builtin.copy:
+    src: /etc/ssl/certs/ca-certificates.crt
+    dest: /run/syslog-ng/ca-certificates.crt
+    remote_src: true
+    mode: "0644"
+  changed_when: false
+
+- name: Keep syslog-ng's persist and control files in /run
+  ansible.builtin.template:
+    src: default-syslog-ng.j2
+    dest: /etc/default/syslog-ng
+    mode: "0644"
+  notify: Restart syslog-ng
+
+- name: Create the systemd override directory for syslog-ng
+  ansible.builtin.file:
+    path: /etc/systemd/system/syslog-ng.service.d
+    state: directory
+    mode: "0755"
+
+- name: Install the systemd override for syslog-ng
+  ansible.builtin.template:
+    src: syslog-ng-override.conf.j2
+    dest: /etc/systemd/system/syslog-ng.service.d/override.conf
+    mode: "0644"
+  notify:
+    - Restart syslog-ng
+
+# syslog.socket activates syslog.service. Debian's syslog-ng unit has no
+# Alias=syslog.service, and removing rsyslog can leave this link pointing at
+# rsyslog.service, so set it explicitly.
+- name: Make syslog.service an alias of syslog-ng
+  ansible.builtin.file:
+    src: /usr/lib/systemd/system/syslog-ng.service
+    dest: /etc/systemd/system/syslog.service
+    state: link
+    force: true
+  notify:
+    - Restart syslog-ng
+
+# The config holds the push password: hide it from --diff, ARA and the
+# syntax check's error output. The check runs with --no-caps because
+# syslog-ng otherwise drops root's capabilities and cannot read Ansible's
+# temporary copy in the remote user's home directory.
+- name: Configure syslog-ng to forward to Loki
+  ansible.builtin.template:
+    src: syslog-ng.conf.j2
+    dest: /etc/syslog-ng/syslog-ng.conf
+    owner: root
+    group: root
+    mode: "0600"
+    validate: syslog-ng --no-caps --syntax-only -f %s
+  no_log: true
+  notify: Restart syslog-ng
+
+- name: Reload syslog-ng when the CA bundle changes
+  ansible.builtin.copy:
+    src: syslog-ng-ca-restart
+    dest: /etc/ca-certificates/update.d/syslog-ng-ca-restart
+    mode: "0755"
+
+- name: Flush handlers before checking the service
+  ansible.builtin.meta: flush_handlers
+
+# The restart handler reloads systemd itself. This reload covers a run that
+# failed after the override or alias changed and left no restart queued.
+- name: Start the syslog socket
+  ansible.builtin.systemd:
+    name: syslog.socket
+    state: started
+    daemon_reload: true
+
+# The syslog.service link makes systemctl is-enabled report "indirect",
+# which the systemd module treats as enabled, so create the link that
+# systemctl enable would.
+- name: Enable syslog-ng
+  ansible.builtin.file:
+    src: /usr/lib/systemd/system/syslog-ng.service
+    dest: /etc/systemd/system/multi-user.target.wants/syslog-ng.service
+    state: link
+
+- name: Start syslog-ng
+  ansible.builtin.systemd:
+    name: syslog-ng.service
+    state: started

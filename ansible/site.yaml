@@ -283,6 +283,13 @@
     - role: artis3n.tailscale.machine
       tags: tailscale
 
+# After Tailscale, so flux can reach its push route on the tailnet.
+- name: Log shipping
+  hosts: all
+  roles:
+    - role: syslog_ng_forwarder
+      tags: syslog_ng_forwarder
+
 - name: RTL433 SDR receivers
   hosts: rtl433
   roles:

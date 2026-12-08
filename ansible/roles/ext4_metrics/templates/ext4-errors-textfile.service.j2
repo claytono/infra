@@ -6,4 +6,6 @@ Description=Write ext4 error counts for the node_exporter textfile collector
 Type=oneshot
 User=node_exporter
 Group=node_exporter
+# ExecStart runs a shell, which would otherwise log as "sh".
+SyslogIdentifier=ext4-errors-textfile
 ExecStart=/bin/sh -c '/usr/local/libexec/ext4_errors.sh >/var/lib/node_exporter/textfile_collector/ext4.prom.tmp && mv /var/lib/node_exporter/textfile_collector/ext4.prom.tmp /var/lib/node_exporter/textfile_collector/ext4.prom'

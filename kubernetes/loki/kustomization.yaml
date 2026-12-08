@@ -10,8 +10,12 @@ commonAnnotations:
 resources:
 - namespace.yaml
 - externalsecret-basic-auth.yaml
+- externalsecret-push-auth.yaml
 - ingress.yaml
+- ingress-push.yaml
 - middleware-basic-auth.yaml
+- middleware-push-auth.yaml
+- tailscale-ingress-push.yaml
 - helm/templates/config.yaml
 - helm/templates/runtime-configmap.yaml
 - helm/templates/serviceaccount.yaml

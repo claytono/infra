@@ -75,6 +75,9 @@ data:
     loki.write "loki" {
       endpoint {
         url = "http://loki-gateway/loki/api/v1/push"
+        // About an hour of retries (backoff doubles to a 5-minute cap), so a
+        // Loki restart or upgrade loses nothing; after that a batch is dropped.
+        max_backoff_retries = 20
       }
     }
     
