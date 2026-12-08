@@ -1,0 +1,27 @@
+---
+# Hosts push their logs here with the push-only loki-push user. Traefik
+# prefers this longer rule over ingress.yaml's "/" for the push path, so the
+# push user can write logs but cannot reach any query endpoint.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+
+metadata:
+  name: loki-push
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: loki-push-auth@kubernetescrd
+
+spec:
+  tls:
+  - hosts:
+    - loki.k.oneill.net
+  rules:
+  - host: loki.k.oneill.net
+    http:
+      paths:
+      - path: /loki/api/v1/push
+        pathType: Exact
+        backend:
+          service:
+            name: loki-gateway
+            port:
+              number: 80

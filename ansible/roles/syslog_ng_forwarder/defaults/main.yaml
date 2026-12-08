@@ -1,0 +1,8 @@
+---
+# Loki's push API. Hosts on the LAN use the push-only route on Traefik
+# (kubernetes/loki/ingress-push.yaml); flux overrides this with the tailnet
+# route, which needs no basic auth.
+syslog_ng_forwarder_url: https://loki.k.oneill.net/loki/api/v1/push
+syslog_ng_forwarder_basic_auth: true
+syslog_ng_forwarder_user: loki-push
+# syslog_ng_forwarder_password is vaulted in group_vars/all/loki.yaml.

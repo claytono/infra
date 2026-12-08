@@ -1,0 +1,5 @@
+# {{ ansible_managed }}
+# Keep syslog-ng's persist and control files in RAM, so nothing it writes
+# while running is on the root disk. --stderr sends its own errors (failed
+# pushes, dropped batches) to the journal through the unit's stderr.
+SYSLOGNG_OPTS="--stderr -R /run/syslog-ng/syslog-ng.persist -c /run/syslog-ng/syslog-ng.ctl"

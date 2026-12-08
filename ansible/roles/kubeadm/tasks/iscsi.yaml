@@ -50,6 +50,8 @@
 
       [Service]
       Type=oneshot
+      # ExecStart runs a shell, which would otherwise log as "sh".
+      SyslogIdentifier=iscsi-cleanup-on-boot
       ExecStart=/bin/sh -c '/bin/rm -rfv /etc/iscsi/nodes/* /etc/iscsi/send_targets/*'
       RemainAfterExit=yes
 

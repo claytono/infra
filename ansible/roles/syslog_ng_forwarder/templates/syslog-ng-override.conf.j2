@@ -1,0 +1,20 @@
+# {{ ansible_managed }}
+[Unit]
+# journald forwards to /run/systemd/journal/syslog, which syslog.socket owns.
+# syslog-ng only takes that socket by socket activation, and syslog.socket
+# activates syslog.service, an alias of this unit. systemd keeps the socket
+# open while syslog-ng restarts, so no messages are lost in between.
+Requires=syslog.socket
+After=syslog.socket
+
+[Service]
+# syslog-ng's TLS client reads its CA file when it opens a new connection.
+# Keeping a copy of the bundle in RAM, refreshed on every start, lets it
+# reconnect even if the root disk has disappeared.
+RuntimeDirectory=syslog-ng
+RuntimeDirectoryPreserve=yes
+ExecStartPre=/bin/cp /etc/ssl/certs/ca-certificates.crt /run/syslog-ng/ca-certificates.crt
+# Without TZ, glibc stats /etc/localtime on every local-time conversion,
+# which syslog-ng makes for each message. With TZ set it reads the file once
+# at startup.
+Environment=TZ=:/etc/localtime

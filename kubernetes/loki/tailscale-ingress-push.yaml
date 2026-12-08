@@ -1,0 +1,27 @@
+---
+# flux, a VPS outside the LAN, pushes its logs here over Tailscale. Only the
+# push path is exposed. The tailnet ACL allows flux (tag:flux) and, like
+# every other tailnet service, member devices; this route has no basic auth.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+
+metadata:
+  name: loki-push-tailscale
+  annotations:
+    tailscale.com/tags: tag:loki-push
+
+spec:
+  ingressClassName: tailscale
+  tls:
+  - hosts:
+    - loki-push
+  rules:
+  - http:
+      paths:
+      - path: /loki/api/v1/push
+        pathType: Prefix
+        backend:
+          service:
+            name: loki-gateway
+            port:
+              number: 80

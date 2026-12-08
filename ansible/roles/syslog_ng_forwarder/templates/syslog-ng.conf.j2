@@ -1,0 +1,89 @@
+@version: 4.8
+# {{ ansible_managed }}
+#
+# syslog-ng only forwards here: the journal is each host's local record, so
+# nothing is written to /var/log. It sends journal and kernel messages to
+# Loki's push API from memory, so forwarding keeps working if the root disk
+# disappears while the network stays up.
+#
+# /etc/syslog-ng/conf.d is deliberately not included, and system() is not
+# used: under systemd it reads the journal files from disk.
+
+# Flow control (see the log path) pauses each source once its log-iw-size
+# messages are unsent, so a backlog waits in the journal socket's buffer
+# instead of being dropped here. The destination queue has to be larger than
+# both sources' windows together.
+options {
+  stats(freq(0));
+  log-fifo-size(60000);
+  # Numbers every message, for the Loki timestamps (see d_loki).
+  use-uniqid(yes);
+};
+
+# journald's ForwardToSyslog datagrams, received through syslog.socket.
+# journald drops a message when the socket's queue is full, and the kernel
+# caps that queue at net.unix.max_dgram_qlen (512) datagrams, so read up to
+# 1000 per pass instead of the default 10 to keep up with bursts.
+source s_journal {
+  unix-dgram("/run/systemd/journal/syslog" log-iw-size(30000) log-fetch-limit(1000));
+};
+
+# Kernel messages, which journald does not forward. syslog-ng 4.8 always
+# starts reading at the end of the buffer: restarts send no duplicates, but
+# kernel messages from early boot, before syslog-ng starts, and from the few
+# seconds of a restart are only in the local journal.
+source s_kmsg {
+  file("/dev/kmsg" format("linux-kmsg") program-override("kernel") log-iw-size(10000));
+};
+
+# Loki's level names.
+rewrite r_level {
+  set("info" value("LOKI_LEVEL"));
+  set("critical" value("LOKI_LEVEL") condition(level(emerg..crit)));
+  set("error" value("LOKI_LEVEL") condition(level(err)));
+  set("warn" value("LOKI_LEVEL") condition(level(warning)));
+  set("debug" value("LOKI_LEVEL") condition(level(debug)));
+};
+
+# Each batch is posted to Loki's push API. A timeout, a lost connection or a
+# 5xx is retried until Loki accepts it; a 400 means Loki rejected entries in
+# the batch for good, so it is dropped instead of blocking the queue.
+# Stream labels are only job, host and level; the rest is structured
+# metadata. Timestamps are the receive time, because journald's forwarded
+# timestamps have one-second resolution. syslog-ng reads the clock once per
+# pass, so a burst shares one receive time, and Loki keeps only one of
+# several entries with the same timestamp and text. So the timestamp is the
+# receive time to the millisecond followed by the message's receipt ID modulo
+# 1,000,000 as the last six digits, which keeps each one distinct and in
+# arrival order.
+destination d_loki {
+  http(
+    url("{{ syslog_ng_forwarder_url }}")
+    method("POST")
+    headers("Content-Type: application/json")
+{% if syslog_ng_forwarder_basic_auth | bool %}
+    user("{{ syslog_ng_forwarder_user }}")
+    password("{{ syslog_ng_forwarder_password }}")
+{% endif %}
+    tls(ca-file("/run/syslog-ng/ca-certificates.crt") peer-verify(yes))
+    timeout(30)
+    # Retry a failed push after 10 s instead of the default 60 s.
+    time-reopen(10)
+    batch-lines(500)
+    batch-bytes(1048576)
+    batch-timeout(2000)
+    response-action(400 => drop 504 => disconnect)
+    body-prefix('{"streams":[')
+    delimiter(",")
+    body-suffix(']}')
+    body('{"stream":{"job":"hosts","host":"$HOST","level":"${LOKI_LEVEL}"},"values":[["${R_UNIXTIME}${R_MSEC}$(padding $(% ${RCPTID} 1000000) 6 0)",$(substr "$(format-json --scope none m=$MSG)" 5 -1),$(format-json --scope none --omit-empty-values app_name=$PROGRAM pid=$PID uid=${.unix.uid} cmd=${.unix.cmdline} facility=$FACILITY seq=$MSGID subsystem=${.linux.SUBSYSTEM} device=${.linux.DEVICE.name})]]}')
+  );
+};
+
+log {
+  source(s_journal);
+  source(s_kmsg);
+  rewrite(r_level);
+  destination(d_loki);
+  flags(flow-control);
+};

@@ -6,4 +6,6 @@ Description=Write apt metrics for the node_exporter textfile collector
 Type=oneshot
 User=node_exporter
 Group=node_exporter
+# ExecStart runs a shell, which would otherwise log as "sh".
+SyslogIdentifier=apt-info-textfile
 ExecStart=/bin/sh -c '/usr/local/libexec/apt_info.py >/var/lib/node_exporter/textfile_collector/apt.prom.tmp && mv /var/lib/node_exporter/textfile_collector/apt.prom.tmp /var/lib/node_exporter/textfile_collector/apt.prom'
