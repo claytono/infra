@@ -21,6 +21,9 @@ configMapGenerator:
   literals:
   - AUTOBRR__OIDC_ENABLED=true
   - AUTOBRR__OIDC_DISABLE_BUILT_IN_LOGIN=false
+  # Skip autobrr's login page and go straight to Authentik. When Authentik
+  # is down, /login?autoRedirect=false still shows the password form.
+  - AUTOBRR__OIDC_AUTO_REDIRECT=true
   - AUTOBRR__OIDC_ISSUER=https://auth.k.oneill.net/application/o/autobrr/
   - AUTOBRR__OIDC_REDIRECT_URL=https://autobrr.k.oneill.net/api/auth/oidc/callback
   - AUTOBRR__METRICS_ENABLED=true
