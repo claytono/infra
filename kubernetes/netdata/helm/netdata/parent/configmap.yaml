@@ -73,34 +73,6 @@ data:
         summary: System CPU steal time
         info: Average CPU steal time over the last 20 minutes
         to: silent
-  health-reboot: |
-        alarm: system_post_update_reboot_status
-        on: system.post_update_reboot_status
-        class: Errors
-        type: System
-        component: OS
-        host labels: _os=linux
-        lookup: min -3d unaligned of required
-        units: status
-        every: 10m
-        warn: $this == 1
-        summary: System requires reboot after package updates
-        info: System requires reboot after package updates
-        to: sysadmin
-      
-        alarm: system_reboot_detection
-        on: system.uptime
-        class: Errors
-        type: System
-        component: OS
-        lookup: max -2h at -15m unaligned
-        calc: ($this != nan AND $uptime < 60 * 10) ? 1 : 0
-        units: status
-        every: 1m
-        warn: $this == 1
-        summary: System has rebooted within the last 10 minutes
-        info: System has rebooted within the last 10 minutes
-        to: silent
   health-upsd: |
         template: upsd_10min_ups_load
         on: upsd.ups_load
