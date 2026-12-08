@@ -126,11 +126,45 @@ spec:
         message: >-
           {{ $labels.instance }} has not refreshed its apt package lists
           in more than 3 days
+    # Fires once every sample in the last four days says a reboot is needed.
+    # min_over_time skips missed scrapes, which would restart a `for:` timer.
+    # The second condition needs a sample from the window's first six hours,
+    # so a host with less history, such as a new one, doesn't fire on its
+    # first sample. The third clears the alert four hours after a host stops
+    # reporting, leaving that to NodeDown; garagepi's scrape gaps, up to 50
+    # minutes, are well inside it. Kured reboots the Kubernetes nodes one at a
+    # time, only early in the morning and never on Thursday, so a node can
+    # wait about three days.
     - alert: NodeRebootRequired
-      expr: node_reboot_required == 1
-      for: 10d
+      expr: >-
+        min_over_time(node_reboot_required[4d]) == 1
+        and present_over_time(node_reboot_required[6h] offset 3d18h)
+        and present_over_time(node_reboot_required[4h])
+      labels:
+        realert: daily
       annotations:
-        message: '{{ $labels.instance }} has needed a reboot for more than 10 days'
+        message: '{{ $labels.instance }} has needed a reboot for more than 4 days'
+    # The apt alerts above read apt.prom, which a timer rewrites every 15
+    # minutes. If the timer or its script fails, node_exporter keeps serving
+    # the last values, so alert when the file is more than four hours old.
+    # The host must have been up for the whole last hour, so one back from a
+    # long outage has time to rewrite it, and max_over_time keeps a missed
+    # scrape from clearing the alert. The service replaces the file only when
+    # apt_info.py succeeds, writing through a temporary file, so a
+    # half-written file isn't a realistic failure.
+    - alert: AptMetricsStale
+      expr: >-
+        time() - max_over_time(
+          node_textfile_mtime_seconds{file="/var/lib/node_exporter/textfile_collector/apt.prom"}[1h]
+        ) > 4 * 3600
+        and on (job, instance) min_over_time(up{job="node resources"}[1h]) == 1
+      labels:
+        realert: daily
+      annotations:
+        message: >-
+          {{ $labels.instance }}'s apt metrics are more than four hours old, so
+          NodeRebootRequired and the apt alerts may not fire for it; check
+          systemctl status apt-info-textfile.service
     # Most admission webhooks fail closed, so while one is down the API server
     # rejects whatever it covers; for VPA's, that is every new pod outside the
     # namespaces it depends on. An EndpointSlice is named after its Service
