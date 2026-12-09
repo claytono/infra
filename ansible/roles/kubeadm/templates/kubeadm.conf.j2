@@ -28,6 +28,9 @@ controllerManager:
 etcd:
   local:
     dataDir: /var/lib/etcd
+    extraArgs:
+    - name: listen-metrics-urls
+      value: http://127.0.0.1:2381,http://{{ ansible_facts['default_ipv4']['address'] }}:2381
 kubernetesVersion: v{{ kubernetes_version }}
 networking:
   podSubnet: 10.244.0.0/16,fd03:19:74::/56

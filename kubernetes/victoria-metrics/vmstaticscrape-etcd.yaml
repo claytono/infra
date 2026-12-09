@@ -1,0 +1,17 @@
+---
+# etcd serves plain-HTTP metrics on k1's LAN address through its
+# --listen-metrics-urls flag, set in its static pod manifest on k1. kubeadm
+# rebuilds that manifest from the kubeadm-config ConfigMap's etcd extraArgs
+# on each upgrade, and a new cluster gets them from
+# ansible/roles/kubeadm/templates/kubeadm.conf.j2.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMStaticScrape
+
+metadata:
+  name: etcd
+
+spec:
+  jobName: etcd
+  targetEndpoints:
+  - targets:
+    - k1.oneill.net:2381
