@@ -94,6 +94,7 @@ restic_default_config:
 restic_prometheus_config:
   default:
     prometheus-push: https://pushgateway.k.oneill.net/
+    prometheus-push-job: "{% raw %}{{ .Hostname }}.{{ .Profile.Name }}.$command{% endraw %}"
     prometheus-labels:
       - host: "{% raw %}{{ .Hostname }}{% endraw %}"
 
