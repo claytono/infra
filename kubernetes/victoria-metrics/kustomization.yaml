@@ -27,6 +27,7 @@ resources:
 - vmrule-cluster.yaml
 - vmrule-victoriametrics.yaml
 - vmsingle-victoria-metrics.yaml
+- vmstaticscrape-etcd.yaml
 - vmstaticscrape-fs2.yaml
 - vmstaticscrape-node-exporters.yaml
 - vmstaticscrape-xtal.yaml
