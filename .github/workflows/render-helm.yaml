@@ -54,7 +54,7 @@ jobs:
 
     - name: Cache pre-commit
       if: steps.changes.outputs.need-render-helm == 'true'
-      uses: claytono/github-actions/pre-commit-cache@c484399dc7b5dbcaff4781226cf18a3a8068f281  # main
+      uses: claytono/github-actions/pre-commit-cache@7f4ed3ff92e82fde9ff6ce829b85ceca14a57e4f  # main
       with:
         # The hooks run only when this job commits. A run that commits nothing
         # still saves the environments it restored, unused and possibly out of
