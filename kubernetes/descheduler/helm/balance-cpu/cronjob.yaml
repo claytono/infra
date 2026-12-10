@@ -33,7 +33,7 @@ spec:
             - args:
               - |
                 url=http://victoria-metrics.victoria-metrics.svc.cluster.local:8428/api/v1/query
-                query='ALERTS{alertstate="firing",alertname=~"NodeDown|PodStuckNotRunning|PodNotReady|CNPG.*"}'
+                query='ALERTS{alertname=~"NodeNotReady|PodStuckNotRunning|PodNotReady|CNPG.*"}'
                 while :; do
                   out=$(curl -fsS --get --data-urlencode "query=$query" "$url") &&
                     case $out in *'"result":[]'*) exit 0 ;; esac

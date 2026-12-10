@@ -16,6 +16,22 @@ spec:
     - alert: NodeDown
       expr: up{job="node resources", instance!="xtal:9100"} == 0
       for: 5m
+    # Kured and the descheduler's balance passes hold off while this is
+    # pending, so a node that is not Ready blocks them at once; it notifies
+    # only once the node has been out for an hour. NodeDown covers hosts
+    # outside the cluster, which must not block either. The node conditions
+    # come from kube-state-metrics, a single pod that takes about five minutes
+    # to move off a node that dies, so missing conditions count as not Ready.
+    - alert: NodeNotReady
+      expr: >
+        kube_node_status_condition{condition="Ready", status="true"} == 0
+        or absent(kube_node_status_condition{condition="Ready", status="true"})
+      for: 1h
+      annotations:
+        message: >-
+          {{ with $labels.node }}Kubernetes node {{ . }} has not been Ready
+          for more than an hour{{ else }}kube-state-metrics has reported no
+          node Ready conditions for more than an hour{{ end }}
     - alert: XtalNodeExporterDown
       expr: >
         (up{job="node resources", instance="xtal:9100"} == 0)

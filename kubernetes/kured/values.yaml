@@ -19,7 +19,7 @@ configuration:
   rebootDelay: 60s
   lockReleaseDelay: 10m
   prometheusUrl: http://victoria-metrics.victoria-metrics.svc.cluster.local:8428
-  alertFilterRegexp: ^(NodeDown|PodStuckNotRunning|PodNotReady|CNPG.*)$
+  alertFilterRegexp: ^(NodeNotReady|PodStuckNotRunning|PodNotReady|CNPG.*)$
   alertFilterMatchOnly: true
   blockingPodSelector:
   - app.kubernetes.io/name=resticprofile

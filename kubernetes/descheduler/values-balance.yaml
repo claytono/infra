@@ -24,9 +24,11 @@ activeDeadlineSeconds: 600
 
 # Balance only while the cluster is healthy, as kured reboots only then:
 # while any alert kured checks (alertFilterRegexp in kubernetes/kured/
-# values.yaml) is firing, moving pods would add to the trouble. The pass
-# checks every 30 seconds, and is skipped that night if the alerts are still
-# firing at the deadline.
+# values.yaml) is pending or firing, moving pods would add to the trouble.
+# Pending counts, as it does for kured, so a node that has just gone NotReady
+# blocks the pass before NodeNotReady notifies. The pass checks every 30
+# seconds, and is skipped that night if the alerts are still active at the
+# deadline.
 initContainers:
 - name: wait-for-alerts
   # renovate: datasource=docker
@@ -35,7 +37,7 @@ initContainers:
   args:
   - |
     url=http://victoria-metrics.victoria-metrics.svc.cluster.local:8428/api/v1/query
-    query='ALERTS{alertstate="firing",alertname=~"NodeDown|PodStuckNotRunning|PodNotReady|CNPG.*"}'
+    query='ALERTS{alertname=~"NodeNotReady|PodStuckNotRunning|PodNotReady|CNPG.*"}'
     while :; do
       out=$(curl -fsS --get --data-urlencode "query=$query" "$url") &&
         case $out in *'"result":[]'*) exit 0 ;; esac
