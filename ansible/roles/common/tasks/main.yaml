@@ -143,6 +143,30 @@
   when: "'pi' in group_names"
   tags: ramoops
 
+# raspberrypi-sys-mods sets rfkill default_state=0 in
+# /etc/modprobe.d/rfkill_default.conf, so every radio starts soft-blocked and
+# systemd-rfkill saves that block for the device's path. With ifupdown nothing
+# unblocks it, so a USB Wi-Fi adapter on a port it has not used before stays
+# down. Radios start unblocked instead, whatever rfkill.default_state the
+# command line had; a radio with a saved state keeps it, including a block
+# saved under the old default. The kernel command line overrides modprobe.d.
+# Takes effect at the next boot.
+- name: Set any other rfkill default state to unblocked
+  ansible.builtin.replace:
+    path: /boot/firmware/cmdline.txt
+    regexp: "\\brfkill\\.default_state=(?!1(?:\\s|$))\\S*"
+    replace: rfkill.default_state=1
+  when: "'pi' in group_names"
+  tags: rfkill
+
+- name: Start radios unblocked
+  ansible.builtin.replace:
+    path: /boot/firmware/cmdline.txt
+    regexp: "^((?!.*\\brfkill\\.default_state=)\\S.*?)[ \\t]*$"
+    replace: "\\1 rfkill.default_state=1"
+  when: "'pi' in group_names"
+  tags: rfkill
+
 # The ramoops console records only messages below the console log level.
 # Level 7 lets everything above debug through to every console, including
 # USB disconnects (info) and I/O errors (err). Raspberry Pi OS sets printk
