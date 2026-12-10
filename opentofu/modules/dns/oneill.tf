@@ -27,6 +27,16 @@ resource "cloudflare_dns_record" "www" {
   ttl     = 1
 }
 
+# Redirect-only name for Seerr at request.oneill.net (oneill_redirects)
+resource "cloudflare_dns_record" "requests" {
+  zone_id = cloudflare_zone.oneill_net.id
+  name    = "requests.oneill.net"
+  type    = "A"
+  content = "192.0.2.1"
+  proxied = true
+  ttl     = 1
+}
+
 # MX records (one resource per server)
 resource "cloudflare_dns_record" "oneill_mx1" {
   zone_id  = cloudflare_zone.oneill_net.id
@@ -278,6 +288,18 @@ resource "cloudflare_ruleset" "oneill_redirects" {
       from_value = {
         status_code = 302
         target_url  = { value = "https://home-videos.oneill.net/s/home-videos" }
+      }
+    }
+    }, {
+    ref         = "requests_to_request"
+    description = "Redirect requests.oneill.net to Seerr at request.oneill.net"
+    expression  = "(http.host eq \"requests.oneill.net\")"
+    action      = "redirect"
+    action_parameters = {
+      from_value = {
+        status_code           = 301
+        target_url            = { expression = "concat(\"https://request.oneill.net\", http.request.uri.path)" }
+        preserve_query_string = true
       }
     }
   }]

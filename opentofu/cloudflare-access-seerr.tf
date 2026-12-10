@@ -1,6 +1,7 @@
 # Cloudflare Access configuration for Seerr (request.oneill.net).
 # The account already has a one-time PIN (OTP) identity provider configured.
 # Email allowlist is stored in 1Password to keep addresses out of git.
+# requests.oneill.net redirects here (opentofu/modules/dns/oneill.tf).
 
 resource "cloudflare_zero_trust_access_policy" "seerr_allow_emails" {
   account_id       = local.cloudflare_account_id
