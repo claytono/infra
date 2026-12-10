@@ -30,7 +30,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: soju
-        image: codeberg.org/emersion/soju:v0.11.1@sha256:c695fb996dce168fb39449415c7523b17189ed81b48c107d4728fc93fb30e799
+        image: codeberg.org/emersion/soju:v0.11.1@sha256:88d369aaf914885ed8f9b53e055b11a98c5e1822c545a2d9de4232ea867a7e88
         imagePullPolicy: IfNotPresent
         args:
         - -config
