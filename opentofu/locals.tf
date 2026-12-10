@@ -134,6 +134,15 @@ locals {
       hostname = "pifire.oneill.net"
       note     = "Raspberry Pi 4"
     }
+    # hajnal has no network configuration of its own, so it never has the
+    # static ::74:70 address an AAAA record would point at.
+    hajnal = {
+      mac         = "f0:2f:4b:14:59:ef"
+      ip          = "172.19.74.70"
+      hostname    = "hajnal.oneill.net"
+      note        = "Mac AI server"
+      enable_ipv6 = false
+    }
     droplet = {
       mac         = "d0:cf:13:18:45:b4"
       ip          = "172.20.4.169"
