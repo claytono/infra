@@ -264,3 +264,22 @@ locals {
 
   seerr_access_emails = split(",", local.cloudflare_access_seerr_fields["allowed_emails"])
 }
+
+# Cloudflare Access email allowlist for family videos
+data "onepassword_item" "family_videos" {
+  vault = data.onepassword_vault.infra.uuid
+  title = "Immich Family Videos"
+}
+
+locals {
+  family_videos_fields = merge([
+    for _, sec in data.onepassword_item.family_videos.section_map : {
+      for k, v in sec.field_map : k => v.value
+    }
+  ]...)
+
+  # compact() drops empty entries from a stray comma
+  family_videos_access_emails = compact([
+    for email in split(",", local.family_videos_fields["allowed_emails"]) : trimspace(email)
+  ])
+}

@@ -25,6 +25,19 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "homelab" {
         service  = "http://minuspod.minuspod.svc.cluster.local:8000"
       },
       {
+        hostname = local.family_videos_hostname
+        service  = "http://immich-public-proxy.immich.svc.cluster.local:3000"
+        # cloudflared also requires a valid Access token, so the album stays
+        # closed if the Access application is ever removed or misconfigured.
+        origin_request = {
+          access = {
+            required  = true
+            team_name = "cmo74"
+            aud_tag   = [cloudflare_zero_trust_access_application.family_videos.aud]
+          }
+        }
+      },
+      {
         service = "http_status:404"
       }
     ]

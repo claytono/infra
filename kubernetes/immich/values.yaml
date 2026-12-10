@@ -37,6 +37,18 @@ server:
         reloader.stakater.com/auto: 'true'
       containers:
         main: {}
+  persistence:
+    # Plex's home video folder, read-only, for an Immich external library
+    # that family view through immich-public-proxy (public-proxy.yaml). The
+    # library's import path, set in Immich, picks the subfolder to share.
+    home-movies:
+      type: nfs
+      server: fs2.oneill.net
+      path: /volume2/shared/video
+      globalMounts:
+      - path: /mnt/home-movies
+        subPath: home movies
+        readOnly: true
   ingress:
     main:
       enabled: true

@@ -147,10 +147,18 @@ spec:
           volumeMounts:
           - mountPath: /data
             name: data
+          - mountPath: /mnt/home-movies
+            name: home-movies
+            readOnly: true
+            subPath: home movies
       volumes: 
         - name: data
           persistentVolumeClaim:
             claimName: immich-library
+        - name: home-movies
+          nfs:
+            path: /volume2/shared/video
+            server: fs2.oneill.net
 
 
   
