@@ -248,13 +248,13 @@ resource "cloudflare_dns_record" "thread" {
   ttl     = 1
 }
 
-# Redirect oneill.net and www.oneill.net to clayton.oneill.net
+# Redirects for oneill.net hosts
 resource "cloudflare_ruleset" "oneill_redirects" {
   zone_id     = cloudflare_zone.oneill_net.id
   name        = "oneill.net redirects"
   kind        = "zone"
   phase       = "http_request_dynamic_redirect"
-  description = "Redirect oneill.net and www.oneill.net to clayton.oneill.net"
+  description = "Redirects for oneill.net hosts"
   rules = [{
     ref         = "redirect_to_clayton"
     description = "Redirect apex and www to clayton.oneill.net"
@@ -265,6 +265,19 @@ resource "cloudflare_ruleset" "oneill_redirects" {
         status_code           = 301
         target_url            = { expression = "concat(\"https://clayton.oneill.net\", http.request.uri.path)" }
         preserve_query_string = true
+      }
+    }
+    }, {
+    # Open the family videos album's share link (custom slug set in Immich)
+    # from the site's root (opentofu/cloudflare-family-videos.tf)
+    ref         = "family_videos_root"
+    description = "Redirect home-videos.oneill.net root to the album share"
+    expression  = "(http.host eq \"home-videos.oneill.net\" and http.request.uri.path eq \"/\")"
+    action      = "redirect"
+    action_parameters = {
+      from_value = {
+        status_code = 302
+        target_url  = { value = "https://home-videos.oneill.net/s/home-videos" }
       }
     }
   }]

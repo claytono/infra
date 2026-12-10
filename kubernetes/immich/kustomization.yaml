@@ -17,6 +17,7 @@ resources:
 - namespace.yaml
 - externalsecret.yaml
 - immich-postgres-cluster.yaml
+- public-proxy.yaml
 - pvc-library.yaml
 - pvc-valkey.yaml
 - helm/immich/machine-learning.yaml

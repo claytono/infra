@@ -1,0 +1,106 @@
+---
+# immich-public-proxy serves Immich share links, and nothing else, at
+# home-videos.oneill.net. Cloudflare Tunnel routes that hostname here behind a
+# Cloudflare Access email allowlist (opentofu/cloudflare-family-videos.tf),
+# so Immich itself stays off the internet.
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: immich-public-proxy
+
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: immich-public-proxy
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: immich-public-proxy
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: immich-public-proxy
+        image: docker.io/alangrainger/immich-public-proxy:4.2.0@sha256:ebf84972652c4cf5a7ef7d2359db35ddca46a5cf17714975abf5a8674b05935d
+        env:
+        - name: IMMICH_URL
+          value: http://immich-server:2283
+        - name: PUBLIC_BASE_URL
+          value: https://home-videos.oneill.net
+        ports:
+        - containerPort: 3000
+          name: http
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+            - ALL
+        # Returns ok only when IPP can reach Immich.
+        readinessProbe:
+          httpGet:
+            path: /share/healthcheck
+            port: http
+          periodSeconds: 30
+
+---
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: immich-public-proxy
+
+spec:
+  selector:
+    app.kubernetes.io/name: immich-public-proxy
+  ports:
+  - name: http
+    port: 3000
+    targetPort: http
+
+---
+# LAN access to the same share links, without Cloudflare Access.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+
+metadata:
+  name: immich-public-proxy
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: immich-home-videos-root@kubernetescrd
+
+spec:
+  tls:
+  - hosts:
+    - home-videos.k.oneill.net
+  rules:
+  - host: home-videos.k.oneill.net
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: immich-public-proxy
+            port:
+              name: http
+
+---
+# The root opens the family videos album, like the Cloudflare redirect rule
+# on home-videos.oneill.net (opentofu/modules/dns/oneill.tf).
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+
+metadata:
+  name: home-videos-root
+
+spec:
+  redirectRegex:
+    regex: ^https://home-videos\.k\.oneill\.net/?$
+    replacement: https://home-videos.k.oneill.net/s/home-videos
