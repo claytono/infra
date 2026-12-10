@@ -47,7 +47,7 @@ spec:
             - --ds-namespace=kured
             - --metrics-port=8080
             - --lock-release-delay=10m
-            - --alert-filter-regexp=^(NodeDown|PodStuckNotRunning|PodNotReady|CNPG.*)$
+            - --alert-filter-regexp=^(NodeNotReady|PodStuckNotRunning|PodNotReady|CNPG.*)$
             - --alert-filter-match-only=true
             - --blocking-pod-selector=app.kubernetes.io/name=resticprofile
             - --blocking-pod-selector=app.kubernetes.io/name=cluster-backup
