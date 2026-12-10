@@ -12,6 +12,11 @@ configuration:
   timeZone: America/New_York
   startTime: "04:15"
   endTime: "05:15"
+  # Never on Thursday: Renovate auto-merges updates that morning, most
+  # between 2 and 8 AM (see the Ansible auto-merge rules in .renovaterc),
+  # and a merge touching ansible/ deploys to the affected hosts, these
+  # nodes included. A deploy that reaches a node kured is draining or
+  # rebooting can fail.
   rebootDays: [su, mo, tu, we, fr, sa]
   period: 10m
   concurrency: 1

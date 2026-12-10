@@ -543,14 +543,14 @@
         "digest"
       ],
       "automerge": true,
-      "description": "Auto-merge Docker digest updates in Ansible if CI passes"
+      "description": "Auto-merge Docker digest updates in Ansible if CI passes. These take the shared preset's Thursday window for digest updates and most merge between 2 and 8 AM, deploying to the affected hosts unattended, so kured never reboots nodes on Thursday (rebootDays in kubernetes/kured/values.yaml). Moving these auto-merges to another day means moving kured's day off with them."
     },
     {
       "matchDepTypes": [
         "automerge"
       ],
       "automerge": true,
-      "description": "Auto-merge versions whose renovate annotation sets depType=automerge, if CI passes",
+      "description": "Auto-merge versions whose renovate annotation sets depType=automerge, if CI passes. Those in Ansible merge on Thursday mornings, like the Ansible digest updates above, and deploy unattended, so kured never reboots nodes on Thursday (rebootDays in kubernetes/kured/values.yaml). Moving these auto-merges to another day means moving kured's day off with them.",
       "schedule": [
         "* 0-11 * * 4"
       ]
