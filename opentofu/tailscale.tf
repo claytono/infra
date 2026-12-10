@@ -101,6 +101,15 @@ resource "tailscale_acl" "main" {
                 "dst":    ["claytono@github:9100"],
             },
 
+            // Allow Kubernetes egress proxies to reach hajnal's CrispASR
+            // (8090) and mlx-serve (11234)
+            {
+                "action": "accept",
+                "src":    ["tag:k8s"],
+                "proto":  "tcp",
+                "dst":    ["claytono@github:8090,11234"],
+            },
+
             // Allow Kubernetes egress proxies to scrape flux node_exporter
             {
                 "action": "accept",
