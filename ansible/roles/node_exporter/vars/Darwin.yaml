@@ -1,0 +1,5 @@
+---
+node_exporter_shell: /usr/bin/false
+# Below 500, so the node_exporter user doesn't appear on the login window.
+node_exporter_uid: 450
+node_exporter_gid: 450
