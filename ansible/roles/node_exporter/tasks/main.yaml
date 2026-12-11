@@ -1,0 +1,90 @@
+---
+- name: Load OS-specific variables
+  ansible.builtin.include_vars: "{{ ansible_facts.system }}.yaml"
+  tags: always
+
+- name: Check current node_exporter version
+  ansible.builtin.command: "{{ node_exporter_bin_path }} --version"
+  failed_when: false
+  changed_when: false
+  register: node_exporter_version_check
+
+- name: Decide whether to install node_exporter
+  ansible.builtin.set_fact:
+    node_exporter_install: >-
+      {{ node_exporter_version_check.stdout | default('') | length == 0
+         or node_exporter_version not in node_exporter_version_check.stdout }}
+
+# get_url and tar rather than unarchive, which needs GNU tar and macOS
+# ships bsdtar (hence the noqa on the tar step).
+- name: Download node_exporter
+  ansible.builtin.get_url:
+    url: "{{ node_exporter_download_url }}"
+    dest: "/tmp/node_exporter-{{ node_exporter_version }}.{{ ansible_facts.system | lower }}-{{ node_exporter_arch }}.tar.gz"
+    mode: "0644"
+  when: node_exporter_install | bool
+
+- name: Unpack node_exporter # noqa: command-instead-of-module
+  ansible.builtin.command:
+    cmd: "tar -xzf node_exporter-{{ node_exporter_version }}.{{ ansible_facts.system | lower }}-{{ node_exporter_arch }}.tar.gz"
+    chdir: /tmp
+  # Not creates: a leftover from an interrupted unpack would be installed.
+  changed_when: true
+  when: node_exporter_install | bool
+
+# A fresh Mac may have no /usr/local/bin. Linux always has it (Debian's is
+# 2775 root:staff, which this must not change).
+- name: Create the node_exporter binary's directory
+  ansible.builtin.file:
+    path: "{{ node_exporter_bin_path | dirname }}"
+    state: directory
+    mode: "0755"
+  when: ansible_facts.system == "Darwin"
+
+- name: Move node_exporter binary into place
+  ansible.builtin.copy:
+    src: "/tmp/node_exporter-{{ node_exporter_version }}.{{ ansible_facts.system | lower }}-{{ node_exporter_arch }}/node_exporter"
+    dest: "{{ node_exporter_bin_path }}"
+    mode: "0755"
+    remote_src: true
+  notify: Restart node_exporter
+  when: node_exporter_install | bool
+
+- name: Create node_exporter group (optional fixed GID)
+  ansible.builtin.group:
+    name: node_exporter
+    gid: "{{ node_exporter_gid | default(omit) }}"
+    state: present
+  when: node_exporter_gid is defined
+
+- name: Create node_exporter user (optional fixed UID)
+  ansible.builtin.user:
+    name: node_exporter
+    shell: "{{ node_exporter_shell }}"
+    create_home: false
+    uid: "{{ node_exporter_uid | default(omit) }}"
+    group: "{{ (node_exporter_gid is defined) | ternary('node_exporter', omit) }}"
+    state: present
+
+- name: Linux service
+  ansible.builtin.import_tasks: linux.yaml
+  when: ansible_facts.system == "Linux"
+
+- name: MacOS service
+  ansible.builtin.import_tasks: macos.yaml
+  when: ansible_facts.system == "Darwin"
+
+# Restart onto a new binary or config first, so the check tests it.
+- name: Apply a pending node_exporter restart
+  ansible.builtin.meta: flush_handlers
+
+- name: Verify node_exporter is responding to requests
+  ansible.builtin.uri:
+    url: "http://{{ node_exporter_host if node_exporter_host not in ['', '0.0.0.0'] else '127.0.0.1' }}:{{ node_exporter_port }}/"
+    return_content: true
+  register: node_exporter_metrics_output
+  # Just after a restart it may not be listening yet.
+  until: "'Metrics' in (node_exporter_metrics_output.content | default(''))"
+  retries: 5
+  delay: 2
+  failed_when: "'Metrics' not in (node_exporter_metrics_output.content | default(''))"

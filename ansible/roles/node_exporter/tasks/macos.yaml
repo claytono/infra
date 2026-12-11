@@ -1,0 +1,36 @@
+---
+# launchd opens the log file as the job's user, which can't create files in
+# /var/log; if the open fails, the job never starts (EX_CONFIG).
+- name: Create the node_exporter log file
+  ansible.builtin.file:
+    path: /var/log/node_exporter.log
+    state: touch
+    owner: node_exporter
+    group: node_exporter
+    mode: "0644"
+    access_time: preserve
+    modification_time: preserve
+
+- name: Install the node_exporter LaunchDaemon
+  ansible.builtin.template:
+    src: node_exporter.plist.j2
+    dest: /Library/LaunchDaemons/net.oneill.node_exporter.plist
+    owner: root
+    group: wheel
+    mode: "0644"
+    validate: /usr/bin/plutil -lint %s
+  notify: Restart node_exporter
+
+# Load the job if it isn't loaded; a LaunchDaemon in /Library/LaunchDaemons
+# also loads at boot. Not community.general.launchd's state: started, which
+# restarts a job whose last exit was non-zero.
+- name: Check whether node_exporter is loaded
+  ansible.builtin.command: launchctl print system/net.oneill.node_exporter
+  register: node_exporter_loaded
+  changed_when: false
+  failed_when: false
+
+- name: Load node_exporter
+  ansible.builtin.command: launchctl bootstrap system /Library/LaunchDaemons/net.oneill.node_exporter.plist
+  when: node_exporter_loaded.rc != 0
+  changed_when: true

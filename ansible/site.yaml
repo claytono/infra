@@ -321,10 +321,10 @@
   hosts: all
   tags: prom
   roles:
-    - role: geerlingguy.node_exporter
+    - role: node_exporter
       when: "node_exporter_enabled | default(false)"
     - role: ext4_metrics
-      when: "node_exporter_enabled | default(false)"
+      when: "node_exporter_enabled | default(false) and ansible_facts.system == 'Linux'"
 
   tasks:
     - name: Create textfile collector directory

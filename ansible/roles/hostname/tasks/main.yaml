@@ -1,0 +1,13 @@
+---
+# tasks file for hostname role
+
+- name: Set system hostname to short name
+  ansible.builtin.hostname:
+    name: "{{ hostname_short }}"
+  when: hostname_persist_hostname
+
+# cloud-init, /etc/hosts and nsswitch.conf are Linux's; on macOS setting the
+# hostname is all there is to do.
+- name: Linux name resolution
+  ansible.builtin.import_tasks: linux.yaml
+  when: ansible_facts.system == "Linux"
