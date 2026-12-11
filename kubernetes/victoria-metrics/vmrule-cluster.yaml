@@ -181,6 +181,42 @@ spec:
           {{ $labels.instance }}'s apt metrics are more than four hours old, so
           NodeRebootRequired and the apt alerts may not fire for it; check
           systemctl status apt-info-textfile.service
+    # Macs install macOS updates themselves when they can, but on Apple
+    # silicon an OS update needs the owner's password, which a Mac with nobody
+    # logged in may never get. Install by hand over SSH; with nobody logged in,
+    # -R restarts the Mac on its own:
+    #   read -rs pw && printf '%s\n' "$pw" | sudo softwareupdate -i -a -R --user coneill --stdinpass; unset pw
+    # The metric counts only updates within the installed major version.
+    - alert: MacOSUpdatesPending
+      expr: macos_updates_pending > 0
+      for: 10d
+      annotations:
+        message: >-
+          {{ $labels.instance }} has had {{ $value }} macOS update(s) pending
+          for more than 10 days; install them by hand
+    # The macOS update metric comes from a daily job. As with
+    # AptMetricsStale, node_exporter keeps serving the last file if the job
+    # stops, so alert when it is more than two days old.
+    - alert: MacOSUpdateMetricsStale
+      expr: >-
+        time() - max_over_time(
+          node_textfile_mtime_seconds{file="/var/lib/node_exporter/textfile_collector/macos_updates.prom"}[1h]
+        ) > 2 * 86400
+        and on (job, instance) min_over_time(up{job="node resources"}[1h]) == 1
+      labels:
+        realert: daily
+      annotations:
+        message: >-
+          {{ $labels.instance }}'s macOS update metrics are more than two days
+          old, so MacOSUpdatesPending may not fire for it; check
+          /var/log/macos-updates-textfile.log
+    # hajnal's transcription and embedding services, probed through the
+    # Tailscale egress Service. ICMPUnreachable matches only job="blackbox".
+    - alert: AIServiceDown
+      expr: probe_success{job=~"blackbox-crispasr|blackbox-mlx-serve"} == 0
+      for: 1h
+      annotations:
+        message: '{{ $labels.job }} has failed its probe of {{ $labels.instance }} for an hour'
     # Most admission webhooks fail closed, so while one is down the API server
     # rejects whatever it covers; for VPA's, that is every new pod outside the
     # namespaces it depends on. An EndpointSlice is named after its Service

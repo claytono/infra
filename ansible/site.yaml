@@ -9,7 +9,7 @@
       tags: setup_upgrade
 
 - name: System upgrade
-  hosts: all
+  hosts: linux
   roles:
     - role: setup_upgrade
       when: "setup_upgrade | default(false) | bool"
@@ -28,7 +28,7 @@
       tags: common
 
 - name: User group management
-  hosts: all
+  hosts: linux
   tags: users
   roles:
     - anxs.generic-users
@@ -49,6 +49,26 @@
         - spi
         - i2c
 
+- name: User management (macOS)
+  hosts: macos
+  tags: users
+  roles:
+    - anxs.generic-users
+  tasks:
+    # uid 9000 is above 500, so ansible would show on the login window. After
+    # the role, so the user exists: dscl . -create on a missing user makes a
+    # bare record that the user module then mistakes for a real account.
+    - name: Read whether the ansible user is hidden
+      ansible.builtin.command: dscl . -read /Users/ansible IsHidden
+      register: macos_ansible_hidden
+      changed_when: false
+      failed_when: false
+
+    - name: Hide the ansible user from the login window
+      ansible.builtin.command: dscl . -create /Users/ansible IsHidden 1
+      when: "'IsHidden: 1' not in macos_ansible_hidden.stdout"
+      changed_when: true
+
 - name: Proxmox configuration
   hosts: proxmox
   roles:
@@ -56,7 +76,7 @@
       tags: proxmox
 
 - name: SSH hardening
-  hosts: all
+  hosts: linux
   tags: [users, ssh]
   tasks:
     - name: "Ensure SSH drop-in config directory exists"
@@ -93,7 +113,7 @@
       when: sshd_config_validation | default(true) | bool
 
 - name: Network roles
-  hosts: all
+  hosts: linux
   tags: network
   any_errors_fatal: true
   pre_tasks:
@@ -217,7 +237,7 @@
       when: "manage_network | default(false) | bool"
 
 - name: Security roles
-  hosts: all
+  hosts: linux
   roles:
     - role: boutetnico.fail2ban
       tags: fail2ban
@@ -226,13 +246,13 @@
       tags: ufw
 
 - name: ZRAM swap
-  hosts: all
+  hosts: linux
   roles:
     - role: zram
       tags: zram
 
 - name: Chrony, postfix, and resticprofile
-  hosts: all
+  hosts: linux
   roles:
     - role: chrony
       tags: chrony
@@ -278,14 +298,41 @@
       tags: os-install
 
 - name: Tailscale
-  hosts: all,!tailscale_disabled
+  hosts: linux,!tailscale_disabled
   roles:
     - role: artis3n.tailscale.machine
       tags: tailscale
 
+# The same role on macOS. common installs Homebrew's tailscale and its
+# LaunchDaemon; the role only joins the tailnet. ansible.builtin.service has
+# no launchd support, so the role's service step is pointed at
+# community.general.launchd.
+- name: Tailscale (macOS)
+  hosts: macos
+  environment:
+    PATH: "/opt/homebrew/bin:{{ ansible_facts.env.PATH }}"
+  module_defaults:
+    ansible.builtin.service:
+      use: community.general.launchd
+  roles:
+    - role: artis3n.tailscale.machine
+      tailscale_manage_binaries_skip: true
+      tailscale_service: homebrew.mxcl.tailscale
+      tags: tailscale
+
+# After Tailscale: the services bind to the Tailscale address.
+- name: AI services
+  hosts: macos
+  # A run that fails after a plist changes still restarts the service onto
+  # it; the next run would see the plist unchanged and not restart it.
+  force_handlers: true
+  roles:
+    - role: ai_services
+      tags: ai_services
+
 # After Tailscale, so flux can reach its push route on the tailnet.
 - name: Log shipping
-  hosts: all
+  hosts: linux
   roles:
     - role: syslog_ng_forwarder
       tags: syslog_ng_forwarder
@@ -341,13 +388,13 @@
 # version of a package Proxmox rebuilds, such as ZFS, unattended-upgrades
 # would replace Proxmox's build with Debian's.
 - name: Unattended upgrades
-  hosts: all,!proxmox
+  hosts: linux,!proxmox
   roles:
     - role: unattended_upgrades
       tags: unattended_upgrades
 
 - name: Netdata monitoring agent
-  hosts: all,!kubernetes
+  hosts: linux,!kubernetes
   roles:
     - role: netdata
       when: "netdata_enabled | default(false)"

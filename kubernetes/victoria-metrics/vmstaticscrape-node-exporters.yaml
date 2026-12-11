@@ -14,6 +14,7 @@ spec:
   targetEndpoints:
   - targets:
     - "garagepi.oneill.net:9100"
+    - "hajnal.oneill.net:9100"
     - "infra1.oneill.net:9100"
     - "k1.oneill.net:9100"
     - "k2.oneill.net:9100"

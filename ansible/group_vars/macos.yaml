@@ -1,0 +1,16 @@
+---
+# macOS keeps Setup Assistant's coneill (uid 501) and its password, and has
+# no root login, so this list replaces the Linux one in all/users.yaml.
+genericusers_users:
+  - name: ansible
+    comment: Ansible role user
+    uid: 9000
+    groups: [admin]
+    ssh_keys:
+      - "{{ ssh_key_xtal }}"
+      - "{{ ssh_key_semaphore }}"
+  - name: coneill
+    groups: [admin]
+    append: true
+    ssh_keys:
+      - "{{ ssh_key_xtal }}"

@@ -88,7 +88,7 @@
 
 - name: Create Grml SSH authorized_keys
   ansible.builtin.copy:
-    content: "{{ ssh_keys | join('\n') }}\n"
+    content: "{{ ssh_key_xtal }}\n"
     dest: /etc/os-install/assets/grml/config/root/.ssh/authorized_keys
     mode: "0600"
   register: os_install_grml_authorized_keys

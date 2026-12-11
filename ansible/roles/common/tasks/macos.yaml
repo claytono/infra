@@ -1,0 +1,178 @@
+---
+# With FileVault on, a restart leaves the Data volume locked until someone
+# logs in with a password, so the services and SSH keys don't work. Turning
+# it off needs the user's password, so this only checks.
+- name: Read FileVault status
+  ansible.builtin.command: fdesetup status
+  register: common_filevault
+  changed_when: false
+
+- name: Require FileVault to be off
+  ansible.builtin.assert:
+    that: "'FileVault is Off' in common_filevault.stdout"
+    fail_msg: "FileVault is on; turn it off by hand with: sudo fdesetup disable"
+    quiet: true
+
+# Homebrew belongs to coneill, the admin who also uses it by hand. Its
+# installer needs the passwordless sudo set earlier in this role.
+- name: Check for Homebrew
+  ansible.builtin.stat:
+    path: /opt/homebrew/bin/brew
+  register: common_brew_stat
+
+- name: Download the Homebrew installer
+  ansible.builtin.get_url:
+    url: https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh
+    dest: /tmp/homebrew-install.sh
+    mode: "0755"
+  when: not common_brew_stat.stat.exists
+
+- name: Install Homebrew
+  ansible.builtin.command: /bin/bash /tmp/homebrew-install.sh
+  args:
+    creates: /opt/homebrew/bin/brew
+  become: true
+  become_user: coneill
+  environment:
+    NONINTERACTIVE: "1"
+
+- name: Set the time zone
+  community.general.timezone:
+    name: "{{ timezone }}"
+
+# pmset has no idempotent mode, so compare the AC settings it reports and
+# change only the ones that differ.
+- name: Set AC power settings
+  ansible.builtin.shell: |
+    set -o pipefail
+    current=$(pmset -g custom | awk '/^AC Power:/{f=1; next} /^[A-Za-z]/{f=0} f{print $1, $2}')
+    changed=""
+    {% for key, value in common_pmset_ac.items() %}
+    if [ "$(printf '%s\n' "$current" | awk '$1 == "{{ key }}" {print $2}')" != "{{ value }}" ]; then
+      pmset -c {{ key }} {{ value }} || exit 1
+      changed="$changed {{ key }}"
+    fi
+    {% endfor %}
+    [ -n "$changed" ] && echo "changed:$changed" || true
+  args:
+    executable: /bin/bash
+  register: common_pmset
+  changed_when: "'changed:' in common_pmset.stdout"
+
+# A MacBook with no external display sleeps when its lid closes, whatever
+# the sleep settings; disablesleep keeps it running lid-closed.
+- name: Read whether lid-closed sleep is disabled
+  ansible.builtin.shell: |
+    set -o pipefail
+    pmset -g | awk '$1 == "SleepDisabled" {print $2}'
+  args:
+    executable: /bin/bash
+  register: common_sleep_disabled
+  changed_when: false
+
+- name: Keep the Mac awake with its lid closed
+  ansible.builtin.command: pmset -a disablesleep 1
+  when: common_sleep_disabled.stdout != "1"
+  changed_when: true
+
+# macOS deletes an AutomaticCheckEnabled key written with defaults and
+# keeps the setting itself, so automatic checking goes through softwareupdate.
+- name: Read whether macOS checks for updates automatically
+  ansible.builtin.command: softwareupdate --schedule
+  register: common_update_schedule
+  changed_when: false
+
+- name: Turn on automatic update checks
+  ansible.builtin.command: softwareupdate --schedule on
+  when: "'turned on' not in common_update_schedule.stdout"
+  changed_when: true
+
+- name: Turn on automatic macOS updates
+  community.general.osx_defaults:
+    domain: /Library/Preferences/com.apple.SoftwareUpdate
+    key: "{{ item }}"
+    type: bool
+    value: true
+  loop:
+    - AutomaticDownload
+    - AutomaticallyInstallMacOSUpdates
+    - CriticalUpdateInstall
+    - ConfigDataInstall
+
+# The DHCP reservation matches the hardware MAC; a private Wi-Fi address
+# would miss it. Takes effect after the next restart.
+- name: Create the folder for local scripts
+  ansible.builtin.file:
+    path: /usr/local/libexec
+    state: directory
+    owner: root
+    group: wheel
+    mode: "0755"
+
+- name: Install the Private Wi-Fi Address script
+  ansible.builtin.copy:
+    src: private-mac-off.py
+    dest: /usr/local/libexec/private-mac-off.py
+    owner: root
+    group: wheel
+    mode: "0755"
+
+- name: Turn off Private Wi-Fi Address
+  ansible.builtin.command: /usr/bin/python3 /usr/local/libexec/private-mac-off.py
+  register: common_private_mac
+  changed_when: common_private_mac.stdout == "changed"
+
+- name: Install the macOS update metric script
+  ansible.builtin.copy:
+    src: macos-updates-textfile
+    dest: /usr/local/libexec/macos-updates-textfile
+    owner: root
+    group: wheel
+    mode: "0755"
+
+- name: Install the macOS update metric LaunchDaemon
+  ansible.builtin.template:
+    src: macos-updates-textfile.plist.j2
+    dest: /Library/LaunchDaemons/net.oneill.macos-updates-textfile.plist
+    owner: root
+    group: wheel
+    mode: "0644"
+    validate: /usr/bin/plutil -lint %s
+  notify: Reload the macOS update metric LaunchDaemon
+
+# A calendar job: launchd runs it at load and then daily, so it only needs
+# loading. community.general.launchd can't just load a job: without a state
+# it crashes, and state: started starts the job again on every run.
+- name: Check whether the macOS update metric LaunchDaemon is loaded
+  ansible.builtin.command: launchctl print system/net.oneill.macos-updates-textfile
+  register: common_updates_job
+  changed_when: false
+  failed_when: false
+
+- name: Load the macOS update metric LaunchDaemon
+  ansible.builtin.command: launchctl bootstrap system /Library/LaunchDaemons/net.oneill.macos-updates-textfile.plist
+  when: common_updates_job.rc != 0
+  changed_when: true
+
+# Only the tailscale formula, by name, as the Tailscale role does with apt
+# on Linux. The Tailscale (macOS) play joins the tailnet.
+- name: Install or upgrade Tailscale
+  community.general.homebrew:
+    name: tailscale
+    state: latest
+    path: /opt/homebrew/bin
+  become: true
+  become_user: coneill
+  notify: Restart tailscaled
+
+# Written here rather than by `sudo brew services`, which would leave
+# root-owned files in coneill's Homebrew. The label keeps Homebrew's name.
+- name: Install the tailscaled LaunchDaemon
+  ansible.builtin.template:
+    src: tailscaled.plist.j2
+    dest: /Library/LaunchDaemons/homebrew.mxcl.tailscale.plist
+    owner: root
+    group: wheel
+    mode: "0644"
+    validate: /usr/bin/plutil -lint %s
+  notify: Restart tailscaled

@@ -1,0 +1,24 @@
+---
+# hajnal's CrispASR (transcription) and mlx-serve (embeddings), which listen
+# only on its Tailscale address. In-cluster clients use
+# hajnal-ai.tailscale.svc.cluster.local.
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: hajnal-ai
+  annotations:
+    tailscale.com/tailnet-fqdn: hajnal.cow-banjo.ts.net
+
+spec:
+  type: ExternalName
+  # Required placeholder; the Tailscale operator replaces it with the generated
+  # cluster-egress proxy DNS name for the tailnet FQDN above.
+  externalName: placeholder
+  ports:
+  - name: crispasr
+    port: 8090
+    protocol: TCP
+  - name: mlx-serve
+    port: 11234
+    protocol: TCP

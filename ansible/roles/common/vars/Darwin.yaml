@@ -1,2 +1,11 @@
 ---
 common_sudo_group: admin
+# pmset -c values. Only keys pmset reports for AC power on this Mac;
+# autorestart isn't offered on a MacBook, which runs on its battery through
+# a power cut.
+common_pmset_ac:
+  sleep: 0
+  disksleep: 0
+  displaysleep: 10
+  womp: 1
+  powermode: 2

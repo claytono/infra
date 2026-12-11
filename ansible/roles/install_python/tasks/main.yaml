@@ -1,3 +1,19 @@
 ---
+# The play gathers no facts (Python may not be there yet), so each system's
+# step is chosen by group.
 - name: "Install python"
   ansible.builtin.raw: "apt-get install --no-install-recommends python3 -y"
+  when: "'linux' in group_names"
+
+# On a fresh Mac /usr/bin/python3 is only a stub that offers to install the
+# Command Line Tools. This installs them the way Homebrew's installer does.
+- name: "Install the Command Line Tools (Python) on macOS"
+  ansible.builtin.raw: |
+    xcode-select -p >/dev/null 2>&1 && exit 0
+    f=/tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress
+    touch "$f"
+    label=$(softwareupdate -l 2>/dev/null | sed -n 's/^\* Label: \(Command Line Tools.*\)$/\1/p' | sort -V | tail -n 1)
+    [ -n "$label" ] || { rm -f "$f"; echo "no Command Line Tools label" >&2; exit 1; }
+    softwareupdate -i "$label" --verbose; rc=$?
+    rm -f "$f"; exit $rc
+  when: "'macos' in group_names"

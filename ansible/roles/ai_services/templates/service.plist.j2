@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- {{ ansible_managed }} -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>{{ ai_services_label }}</string>
+  <key>ProgramArguments</key>
+  <array>
+{% for arg in ai_services_args %}
+    <string>{{ arg }}</string>
+{% endfor %}
+  </array>
+  <key>UserName</key>
+  <string>{{ ai_services_user }}</string>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>HOME</key>
+    <string>{{ ai_services_home }}</string>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <!-- Also restarts it until the bind succeeds: at boot it can start before
+       tailscaled has the address. -->
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>15</integer>
+  <!-- Not throttled as background work. -->
+  <key>ProcessType</key>
+  <string>Interactive</string>
+  <key>StandardOutPath</key>
+  <string>{{ ai_services_log }}</string>
+  <key>StandardErrorPath</key>
+  <string>{{ ai_services_log }}</string>
+</dict>
+</plist>
