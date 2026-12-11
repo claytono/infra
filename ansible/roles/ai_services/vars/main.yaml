@@ -1,0 +1,27 @@
+---
+ai_services_crispasr_dir: /opt/crispasr/{{ ai_services_crispasr_version }}
+ai_services_crispasr_binary: "{{ ai_services_crispasr_dir }}/crispasr-macos-arm64/crispasr"
+ai_services_mlx_serve_dir: /opt/mlx-serve/{{ ai_services_mlx_serve_version }}
+ai_services_mlx_serve_binary: "{{ ai_services_mlx_serve_dir }}/mlx-serve-macos-arm64/mlx-serve"
+ai_services_releases:
+  - name: crispasr
+    version: "{{ ai_services_crispasr_version }}"
+    url: https://github.com/CrispStrobe/CrispASR/releases/download/v{{ ai_services_crispasr_version }}/crispasr-macos-arm64.tar.gz
+    dir: "{{ ai_services_crispasr_dir }}"
+    binary: "{{ ai_services_crispasr_binary }}"
+  - name: mlx-serve
+    version: "{{ ai_services_mlx_serve_version }}"
+    url: https://github.com/ddalcu/mlx-serve/releases/download/v{{ ai_services_mlx_serve_version }}/mlx-serve-bin-macos-arm64.tar.gz
+    dir: "{{ ai_services_mlx_serve_dir }}"
+    binary: "{{ ai_services_mlx_serve_binary }}"
+# The revision is part of each model's path: get_url never replaces a file
+# that exists, so a new revision has to land somewhere new. mlx-serve names
+# a model after its folder, so the revision goes above the model's folder.
+ai_services_crispasr_model_path: "{{ ai_services_crispasr_model_dir }}/{{ ai_services_crispasr_model_revision[:12] }}/{{ ai_services_crispasr_model_file }}"
+ai_services_mlx_serve_model_path: "{{ ai_services_home }}/.local/share/mlx-serve/models/{{ ai_services_mlx_serve_model_revision[:12] }}/{{ ai_services_mlx_serve_model_repo
+  }}"
+ai_services_crispasr_downloads:
+  - url: https://huggingface.co/{{ ai_services_crispasr_model_repo }}/resolve/{{ ai_services_crispasr_model_revision }}/{{ ai_services_crispasr_model_file }}
+    dest: "{{ ai_services_crispasr_model_path }}"
+  - url: "{{ ai_services_crispasr_vad_url }}"
+    dest: "{{ ai_services_home }}/.cache/crispasr/{{ ai_services_crispasr_vad_file }}"

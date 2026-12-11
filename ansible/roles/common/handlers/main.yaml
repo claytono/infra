@@ -27,3 +27,14 @@
 - name: Reload systemd manager
   ansible.builtin.systemd:
     daemon_reload: true
+
+# restarted unloads and reloads the job, so plist changes take effect too.
+- name: Restart tailscaled
+  community.general.launchd:
+    name: homebrew.mxcl.tailscale
+    state: restarted
+
+- name: Reload the macOS update metric LaunchDaemon
+  community.general.launchd:
+    name: net.oneill.macos-updates-textfile
+    state: reloaded
