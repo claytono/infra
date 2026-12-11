@@ -19,6 +19,16 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "homelab" {
       {
         hostname = "request.oneill.net"
         service  = "http://seerr.seerr.svc.cluster.local:5055"
+        # cloudflared also requires a valid Access token, so Seerr stays
+        # behind Access if the Access application is ever removed or
+        # misconfigured, instead of falling back to Seerr's own login alone.
+        origin_request = {
+          access = {
+            required  = true
+            team_name = "cmo74"
+            aud_tag   = [cloudflare_zero_trust_access_application.seerr.aud]
+          }
+        }
       },
       {
         hostname = local.minuspod_feed_public_hostname
