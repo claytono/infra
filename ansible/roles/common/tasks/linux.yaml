@@ -1,0 +1,433 @@
+---
+- name: Take OpenSSH from backports
+  ansible.builtin.import_tasks: openssh_backports.yaml
+
+- name: "Apt-get update"
+  ansible.builtin.apt:
+    update_cache: true
+    # Longer than a full idempotency test run, so the attempts never
+    # refresh lists that the test's warmup has just refreshed
+    cache_valid_time: 10800
+  tags: apt-cache
+
+# Run only by the idempotency test's warmup (scripts/ansible-idempotency-test).
+# The when keeps it out of --tags common runs, which select never-tagged
+# tasks through the role's inherited tag.
+- name: "Apt-get update (forced)"
+  ansible.builtin.apt:
+    update_cache: true
+  when: "'apt-cache-refresh' in ansible_run_tags"
+  tags: [never, apt-cache-refresh]
+
+- name: "Remove unwanted packages"
+  ansible.builtin.apt:
+    name: >-
+      {{ common_packages_to_remove
+         + (common_additional_packages_to_remove | default([])) }}
+    state: absent
+
+- name: "Install wanted packages"
+  ansible.builtin.apt:
+    name: >-
+      {{ common_packages_to_install
+         + (common_additional_packages | default([])) }}
+    state: present
+    autoremove: true
+
+- name: "Read installed dool version"
+  ansible.builtin.command:
+    cmd: dpkg-query -W -f=${Version} dool
+  register: common_dool_installed
+  changed_when: false
+  failed_when: false
+
+# Debian 13's dstat package is a wrapper from PCP, which runs PCP's daemons,
+# and Debian doesn't package dool, so install the upstream release instead.
+# The apt module downloads a URL before comparing versions, so only call it
+# when the installed version differs.
+- name: "Install dool"
+  ansible.builtin.apt:
+    deb: "https://github.com/scottchiefbaker/dool/releases/download/v{{ common_dool_version }}/dool-{{ common_dool_version }}.deb"
+  when: common_dool_installed.stdout != common_dool_version
+
+- name: "Run dool as dstat"
+  ansible.builtin.file:
+    src: /usr/bin/dool
+    dest: /usr/local/bin/dstat
+    state: link
+
+- name: "Set system timezone"
+  ansible.builtin.file:
+    src: "/usr/share/zoneinfo/{{ timezone }}"
+    dest: /etc/localtime
+    state: link
+    force: true
+
+- name: "Write timezone to /etc/timezone"
+  ansible.builtin.copy:
+    content: "{{ timezone }}\n"
+    dest: /etc/timezone
+    mode: "0644"
+
+- name: Configure system locale
+  ansible.builtin.import_tasks: locale.yaml
+  tags: locale
+
+# Without a real-time clock, boot starts at a stale saved time. journald
+# names a journal left open by a crash after that time, so vacuum deletes
+# it as the oldest file. fake-hwclock restores the clock before that.
+- name: Check for a real-time clock
+  ansible.builtin.stat:
+    path: /sys/class/rtc/rtc0
+  register: common_rtc
+
+- name: Install fake-hwclock on hosts without a real-time clock
+  ansible.builtin.apt:
+    name: fake-hwclock
+    state: present
+  when: not common_rtc.stat.exists
+
+- name: Configure persistent journal
+  ansible.builtin.include_tasks: journald.yaml
+  when: "'pi' in group_names"
+
+- name: Remove Wi-Fi power-saving hook when disabled
+  ansible.builtin.file:
+    path: /etc/network/if-up.d/disable-wifi-power-save
+    state: absent
+  when: not (disable_wifi_power_save | default(false) | bool)
+  tags: wifi_power_save
+
+- name: Disable Wi-Fi power saving
+  ansible.builtin.import_tasks: wifi_power_save.yaml
+  when: disable_wifi_power_save | default(false) | bool
+  tags: wifi_power_save
+
+# Takes effect at the next boot. The [all] filter applies the overlay to every
+# model whatever section config.txt ends in.
+- name: Configure onboard Wi-Fi
+  ansible.builtin.blockinfile:
+    path: /boot/firmware/config.txt
+    marker: "# {mark} ANSIBLE MANAGED BLOCK onboard Wi-Fi"
+    block: |
+      [all]
+      dtoverlay=disable-wifi
+    state: "{{ 'present' if disable_onboard_wifi | default(false) | bool else 'absent' }}"
+  when: "'pi' in group_names"
+  tags: onboard_wifi
+
+# ramoops keeps the kernel's console output in reserved RAM that survives a
+# warm reset, so the messages from before a watchdog reboot can be read
+# afterwards (systemd-pstore moves them to /var/lib/systemd/pstore). On a Pi
+# the plain overlay name maps to ramoops-pi4 or ramoops-pi5. 1 MiB of console
+# log covers minutes of rate-limited error messages. Takes effect at the next
+# boot.
+- name: Configure ramoops
+  ansible.builtin.blockinfile:
+    path: /boot/firmware/config.txt
+    marker: "# {mark} ANSIBLE MANAGED BLOCK ramoops"
+    block: |
+      [all]
+      dtoverlay=ramoops,total-size=0x200000,record-size=0x10000,console-size=0x100000
+  when: "'pi' in group_names"
+  tags: ramoops
+
+# Nothing is attached to the Pis' serial ports. With every kernel message
+# going to the consoles (below), printk would wait for each one to go out
+# at 115200 baud. Takes effect at the next boot.
+- name: Disable the serial console
+  ansible.builtin.replace:
+    path: /boot/firmware/cmdline.txt
+    regexp: "console=serial0,115200 "
+    replace: ""
+  when: "'pi' in group_names"
+  tags: ramoops
+
+# raspberrypi-sys-mods sets rfkill default_state=0 in
+# /etc/modprobe.d/rfkill_default.conf, so every radio starts soft-blocked and
+# systemd-rfkill saves that block for the device's path. With ifupdown nothing
+# unblocks it, so a USB Wi-Fi adapter on a port it has not used before stays
+# down. Radios start unblocked instead, whatever rfkill.default_state the
+# command line had; a radio with a saved state keeps it, including a block
+# saved under the old default. The kernel command line overrides modprobe.d.
+# Takes effect at the next boot.
+- name: Set any other rfkill default state to unblocked
+  ansible.builtin.replace:
+    path: /boot/firmware/cmdline.txt
+    regexp: "\\brfkill\\.default_state=(?!1(?:\\s|$))\\S*"
+    replace: rfkill.default_state=1
+  when: "'pi' in group_names"
+  tags: rfkill
+
+- name: Start radios unblocked
+  ansible.builtin.replace:
+    path: /boot/firmware/cmdline.txt
+    regexp: "^((?!.*\\brfkill\\.default_state=)\\S.*?)[ \\t]*$"
+    replace: "\\1 rfkill.default_state=1"
+  when: "'pi' in group_names"
+  tags: rfkill
+
+# The ramoops console records only messages below the console log level.
+# Level 7 lets everything above debug through to every console, including
+# USB disconnects (info) and I/O errors (err). Raspberry Pi OS sets printk
+# in /etc/sysctl.d/98-rpi.conf, so this file has to sort after it. Applied
+# at the next boot, together with removing the serial console, or earlier if
+# a sysctl reload in this role runs.
+- name: Send all kernel messages to the consoles
+  ansible.posix.sysctl:
+    name: kernel.printk
+    value: "7 4 1 7"
+    state: present
+    sysctl_file: /etc/sysctl.d/99-ramoops.conf
+    reload: false
+  when: "'pi' in group_names"
+  tags: ramoops
+
+# Holds the onboard Wi-Fi firmware at onboard_wifi_firmware_version, for when
+# a firmware update breaks Wi-Fi. Raspberry Pi's archive lists only the newest
+# version, so the package comes from its pool. The firmware loads at boot, so
+# a downgrade takes effect at the next one. Removing the variable leaves the
+# hold in place; run `apt-mark unhold firmware-brcm80211` on the host.
+- name: Read installed Wi-Fi firmware version
+  ansible.builtin.command:
+    cmd: dpkg-query -W -f=${Version} firmware-brcm80211
+  register: common_wifi_firmware_installed
+  changed_when: false
+  failed_when: false
+  when: onboard_wifi_firmware_version is defined
+  tags: onboard_wifi
+
+# The apt module downloads a URL before comparing versions, so only call it
+# when the installed version differs.
+- name: Install the pinned Wi-Fi firmware
+  ansible.builtin.apt:
+    deb: >-
+      https://archive.raspberrypi.com/debian/pool/main/f/firmware-nonfree/firmware-brcm80211_{{
+      onboard_wifi_firmware_version | regex_replace('^[0-9]+:', '') }}_all.deb
+    allow_downgrade: true
+  when:
+    - onboard_wifi_firmware_version is defined
+    - common_wifi_firmware_installed.stdout != onboard_wifi_firmware_version
+  tags: onboard_wifi
+
+- name: Hold the Wi-Fi firmware package
+  ansible.builtin.dpkg_selections:
+    name: firmware-brcm80211
+    selection: hold
+  when: onboard_wifi_firmware_version is defined
+  tags: onboard_wifi
+
+- name: "Check if Proxmox is installed"
+  ansible.builtin.stat:
+    path: /usr/bin/pvesh
+  register: common_proxmox_check
+
+- name: "Install non-free firmware on Debian"
+  ansible.builtin.apt:
+    name: firmware-misc-nonfree
+    state: present
+  when:
+    - ansible_facts['distribution'] == 'Debian'
+    - not common_proxmox_check.stat.exists
+
+- name: "Install qemu-guest-agent on VMs"
+  ansible.builtin.apt:
+    name: qemu-guest-agent
+    state: present
+  when:
+    - ansible_facts['virtualization_role'] == 'guest'
+    - qemu_guest_agent_enabled | default(true) | bool
+
+- name: "Ensure qemu-guest-agent is enabled and started"
+  ansible.builtin.service:
+    name: qemu-guest-agent
+    state: started
+    enabled: true
+  when:
+    - ansible_facts['virtualization_role'] == 'guest'
+    - qemu_guest_agent_enabled | default(true) | bool
+
+- name: "Install smartmontools on physical hosts"
+  ansible.builtin.apt:
+    name: smartmontools
+    state: present
+  when:
+    - ansible_facts['virtualization_role'] != 'guest'
+
+- name: "Deploy custom smartmontools drivedb for USB bridges"
+  ansible.builtin.copy:
+    dest: /etc/smart_drivedb.h
+    content: |
+      /* Custom USB bridge entries for SMART passthrough */
+      /* Transcend ESD310 (garagepi, pantrypi) */
+      { "USB: Transcend ESD310; ", "0x2174:0x2100", "", "", "-d sat" },
+    mode: "0644"
+  when:
+    - ansible_facts['virtualization_role'] != 'guest'
+  notify: Restart smartd
+
+- name: "Detect SMART-capable devices"
+  ansible.builtin.command: smartctl --scan-open
+  register: common_smartd_scan
+  changed_when: false
+  when:
+    - ansible_facts['virtualization_role'] != 'guest'
+    - smartd_enabled is not defined
+
+- name: "Set smartd enablement"
+  ansible.builtin.set_fact:
+    common_smartd_enabled: >-
+      {{
+        (smartd_enabled if smartd_enabled is defined else
+          (common_smartd_scan.stdout_lines | default([]) | select('match', '^/dev/') | list | length) > 0
+        ) | bool
+      }}
+  when:
+    - ansible_facts['virtualization_role'] != 'guest'
+
+- name: "Configure smartd for disk monitoring"
+  ansible.builtin.template:
+    src: smartd.conf.j2
+    dest: /etc/smartd.conf
+    mode: "0644"
+    owner: root
+    group: root
+  when:
+    - ansible_facts['virtualization_role'] != 'guest'
+    - common_smartd_enabled
+  notify: Restart smartd
+
+- name: "Ensure smartd service is enabled and started"
+  ansible.builtin.service:
+    name: smartmontools
+    state: started
+    enabled: true
+  when:
+    - ansible_facts['virtualization_role'] != 'guest'
+    - common_smartd_enabled
+
+- name: "Disable smartd when no SMART-capable devices are found"
+  ansible.builtin.service:
+    name: smartmontools
+    state: stopped
+    enabled: false
+  failed_when: false
+  when:
+    - ansible_facts['virtualization_role'] != 'guest'
+    - not common_smartd_enabled
+
+- name: "Disable and stop dhcpcd"
+  ansible.builtin.systemd:
+    name: dhcpcd
+    state: stopped
+    enabled: false
+    masked: true
+  when: disable_dhcpcd | default(true) | bool
+  failed_when: false
+
+# Note: This task exists because the michaelrigart.interfaces galaxy role's
+# bond_Debian.j2 template doesn't support dnsnameservers/dnssearch variables
+# (unlike ethernet_Debian.j2 which does). Rather than patching the galaxy role,
+# we manage resolv.conf directly for hosts that need it.
+- name: "Manage /etc/resolv.conf"
+  ansible.builtin.template:
+    src: resolv.conf.j2
+    dest: /etc/resolv.conf
+    mode: "0644"
+    owner: root
+    group: root
+  when: manage_resolv_conf | default(false) | bool
+
+- name: "Configure sysctl for inotify"
+  ansible.posix.sysctl:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    state: present
+    sysctl_file: /etc/sysctl.d/99-common.conf
+    reload: true
+  loop:
+    - { name: "fs.inotify.max_user_watches", value: "1048576" }
+    - { name: "fs.inotify.max_user_instances", value: "4096" }
+
+# ifup waits for IPv6 duplicate address detection on a static address. On
+# Wi-Fi that cannot finish before the link associates, so the wait times out
+# and ifup takes the interface back down. Without DAD the address is never
+# tentative and the wait passes at once. Hosts with static IPv6 addresses turn
+# DAD off on every interface; systemd-sysctl applies the glob at boot and to
+# each interface as it appears, which `sysctl -p` does not do.
+- name: "Skip IPv6 duplicate address detection on hosts with static IPv6"
+  ansible.builtin.copy:
+    content: |
+      # Managed by Ansible (roles/common).
+      net.ipv6.conf.*.accept_dad = 0
+    dest: /etc/sysctl.d/60-ipv6-no-dad.conf
+    mode: "0644"
+  when: common_static_ipv6
+  notify: Apply sysctl settings at boot
+
+- name: "Keep IPv6 duplicate address detection on hosts without static IPv6"
+  ansible.builtin.file:
+    path: /etc/sysctl.d/60-ipv6-no-dad.conf
+    state: absent
+  when: not common_static_ipv6
+
+- name: "Detect virtualization"
+  ansible.builtin.command: systemd-detect-virt
+  register: common_detect_virt
+  changed_when: false
+  # Exits 1 and prints "none" on bare metal; a missing binary also leaves
+  # stdout empty, which skips hardware-only settings below.
+  failed_when: false
+  check_mode: false
+
+- name: "Configure NMI watchdog sysctl"
+  ansible.posix.sysctl:
+    name: kernel.nmi_watchdog
+    value: "1"
+    state: present
+    sysctl_file: /etc/sysctl.d/99-common.conf
+    reload: true
+  when:
+    - ansible_facts['architecture'] in ['x86_64', 'i386']
+    # Ansible's virtualization facts miss some hypervisors, e.g. Vultr
+    # reports NA. systemd-detect-virt identifies VMs and containers.
+    - common_detect_virt.stdout == 'none'
+
+- name: "Configure IPv6 hardening sysctls"
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/99-ipv6-hardening.conf
+    content: |
+      # Disable SLAAC (using static configuration)
+      net.ipv6.conf.all.autoconf=0
+      net.ipv6.conf.default.autoconf=0
+      # Disable Router Advertisement acceptance
+      net.ipv6.conf.all.accept_ra=0
+      net.ipv6.conf.default.accept_ra=0
+      # Disable IPv6 redirects
+      net.ipv6.conf.all.accept_redirects=0
+      net.ipv6.conf.default.accept_redirects=0
+    mode: "0644"
+  notify: Reload sysctl
+
+- name: "Configure IP forwarding sysctls"
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/99-ip-forwarding.conf
+    content: |
+      net.ipv4.ip_forward=1
+      net.ipv6.conf.all.forwarding=1
+    mode: "0644"
+  when: ip_forwarding_enabled | default(false) | bool
+  notify: Reload sysctl
+
+- name: "Remove IP forwarding sysctl when not enabled"
+  ansible.builtin.file:
+    path: /etc/sysctl.d/99-ip-forwarding.conf
+    state: absent
+  when: not (ip_forwarding_enabled | default(false) | bool)
+  notify: Reload sysctl
+
+- name: "Enable fstrim timer for SSD TRIM support"
+  ansible.builtin.systemd:
+    name: fstrim.timer
+    state: started
+    enabled: true

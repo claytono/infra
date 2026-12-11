@@ -1,0 +1,23 @@
+---
+# Forked from geerlingguy.node_exporter 2.2.0 (MIT, see LICENSE) to run on
+# macOS as well as Linux. The version, address, options and architecture
+# come from group_vars/all/node_exporter.yaml.
+node_exporter_version: ""
+node_exporter_arch: amd64
+node_exporter_download_url: "https://github.com/prometheus/node_exporter/releases/download/v{{ node_exporter_version }}/node_exporter-{{ node_exporter_version }}.{{
+  ansible_facts.system | lower }}-{{ node_exporter_arch }}.tar.gz"
+
+node_exporter_bin_path: /usr/local/bin/node_exporter
+
+# node_exporter_host empty means all addresses.
+node_exporter_host: ""
+node_exporter_port: 9100
+node_exporter_options: ""
+
+node_exporter_state: started
+node_exporter_enabled: true
+node_exporter_restart: on-failure
+
+# Optionally set the uid/gid for the node_exporter user
+# node_exporter_uid: 1001
+# node_exporter_gid: 1001

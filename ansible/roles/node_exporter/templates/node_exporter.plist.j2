@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- {{ ansible_managed }} -->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>net.oneill.node_exporter</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>{{ node_exporter_bin_path }}</string>
+    <string>--web.listen-address={{ node_exporter_host }}:{{ node_exporter_port }}</string>
+{% for option in node_exporter_options.split() %}
+    <string>{{ option }}</string>
+{% endfor %}
+  </array>
+  <key>UserName</key>
+  <string>node_exporter</string>
+  <key>GroupName</key>
+  <string>node_exporter</string>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>10</integer>
+  <key>StandardOutPath</key>
+  <string>/var/log/node_exporter.log</string>
+  <key>StandardErrorPath</key>
+  <string>/var/log/node_exporter.log</string>
+</dict>
+</plist>
