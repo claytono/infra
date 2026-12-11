@@ -8,8 +8,6 @@ roles:
     version: v1.2.0
   - name: oefenweb.postfix
     version: "v3.8.4"
-  - name: geerlingguy.node_exporter
-    version: "2.2.0"
   - src: michaelrigart.interfaces
     version: "v1.18.0"
   - src: https://github.com/layereight/ansible-wifi

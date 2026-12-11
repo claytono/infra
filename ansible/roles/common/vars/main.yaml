@@ -36,3 +36,5 @@ common_static_ipv6: >-
     | selectattr('bootproto', 'equalto', 'static') | selectattr('ip6', 'defined')
     | list | length > 0
   }}
+# The group passwordless sudo is turned on for.
+common_sudo_group: "{{ 'admin' if ansible_facts.system == 'Darwin' else 'sudo' }}"

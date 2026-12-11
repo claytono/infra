@@ -1,0 +1,21 @@
+---
+# Handlers run in the order they're defined here, so systemd reloads the
+# unit before the restart.
+- name: Reload systemd for node_exporter
+  ansible.builtin.systemd:
+    daemon_reload: true
+
+- name: Restart node_exporter on Linux
+  ansible.builtin.service:
+    name: node_exporter
+    state: restarted
+  listen: Restart node_exporter
+  when: ansible_facts.system == "Linux"
+
+# restarted unloads and reloads the job, so plist changes take effect too.
+- name: Restart node_exporter on macOS
+  community.general.launchd:
+    name: net.oneill.node_exporter
+    state: restarted
+  listen: Restart node_exporter
+  when: ansible_facts.system == "Darwin"
