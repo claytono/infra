@@ -48,7 +48,7 @@ while IFS= read -r file; do
     ansible/host_vars/*.yaml)
       hostname=$(basename "$file" .yaml)
       if [[ "$hostname" != "ansible-integration-test" ]] && \
-         grep -qE "^${hostname}[[:space:]]|^${hostname}$" ansible/inventory/default 2>/dev/null; then
+         grep -qE "^${hostname}[[:space:]]|^${hostname}$" ansible/inventory/default/10-hosts 2>/dev/null; then
         if [[ " ${hosts[*]:-} " != *" $hostname "* ]]; then
           hosts+=("$hostname")
         fi

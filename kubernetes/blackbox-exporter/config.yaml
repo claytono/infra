@@ -1,5 +1,15 @@
 ---
 modules:
+  http_2xx:
+    prober: http
+    timeout: 5s
+  # A server that answers without the embedding model loaded counts as down.
+  http_mlx_serve_models:
+    prober: http
+    timeout: 5s
+    http:
+      fail_if_body_not_matches_regexp:
+      - embeddinggemma-2-8bit
   icmp:
     prober: icmp
     timeout: 5s

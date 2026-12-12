@@ -1,0 +1,8 @@
+---
+# Groups computed from 10-hosts. Hosts are listed only there. Ansible reads
+# this folder in name order, so this file must sort after 10-hosts.
+plugin: ansible.builtin.constructed
+strict: true
+groups:
+  # Every host that isn't a Mac.
+  linux: "'macos' not in group_names"

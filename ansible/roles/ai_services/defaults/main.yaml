@@ -1,0 +1,42 @@
+---
+# CrispASR serves Cohere Transcribe 2 for MinusPod and Storyteller;
+# mlx-serve serves EmbeddingGemma 2 for Karakeep, memex and msgvault. Both
+# run as LaunchDaemons bound to the Mac's Tailscale address.
+ai_services_user: coneill
+ai_services_home: /Users/coneill
+
+# renovate: datasource=github-releases depName=CrispStrobe/CrispASR
+ai_services_crispasr_version: 0.8.58
+ai_services_crispasr_port: 8090
+ai_services_crispasr_model_repo: cstr/cohere-transcribe-2.0-GGUF
+ai_services_crispasr_model_revision: 22225efed010d41d55c7b6e188111088fab07be4
+ai_services_crispasr_model_file: cohere-transcribe-2-q8_0.gguf
+ai_services_crispasr_model_dir: "{{ ai_services_home }}/.local/share/crispasr/models"
+# The Silero VAD model `--vad` uses by default, pinned in CrispASR's source
+# (examples/cli/crispasr_vad_cli.cpp). Placed where CrispASR looks first, so
+# the first request doesn't download it.
+ai_services_crispasr_vad_url: https://huggingface.co/cstr/silero-vad-GGUF/resolve/baa429e63d02402131ff3ed4369e9b40d4981627/ggml-silero-v6.3.0.bin
+ai_services_crispasr_vad_file: ggml-silero-v6.3.0.bin
+
+# renovate: datasource=github-releases depName=ddalcu/mlx-serve
+ai_services_mlx_serve_version: 26.12.2
+ai_services_mlx_serve_port: 11234
+ai_services_mlx_serve_model_repo: mlx-community/embeddinggemma-2-8bit
+ai_services_mlx_serve_model_revision: 7505ef2f8ddef45efef6d060865f27989b3c9cec
+ai_services_mlx_serve_model_files:
+  - 1_Pooling/config.json
+  - 2_Normalize/config.json
+  - chat_template.jinja
+  - config.json
+  - config_sentence_transformers.json
+  - model.safetensors
+  - model.safetensors.index.json
+  - modules.json
+  - preprocessor_config.json
+  - processor_config.json
+  - sentence_bert_config.json
+  - tokenizer.json
+  - tokenizer_config.json
+  - validation.json
+
+ai_services_log_dir: /Library/Logs/ai-services

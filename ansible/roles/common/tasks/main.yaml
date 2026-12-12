@@ -1,5 +1,9 @@
 ---
-# Steps for both Linux and macOS. Linux's own steps are in linux.yaml.
+# Steps for both Linux and macOS. Each system's own steps are in linux.yaml
+# and macos.yaml.
+
+# Before the system-specific steps: on a fresh Mac, macos.yaml installs
+# Homebrew as an admin user, and its installer needs passwordless sudo.
 - name: Turn on passwordless sudo
   ansible.builtin.lineinfile:
     dest: /etc/sudoers
@@ -7,7 +11,12 @@
     regexp: "^%{{ common_sudo_group }}\\s"
     line: "%{{ common_sudo_group }} ALL=(ALL) NOPASSWD: ALL"
     validate: /usr/sbin/visudo -cf %s
+  tags: sudo
 
 - name: Linux setup
   ansible.builtin.import_tasks: linux.yaml
   when: ansible_facts.system == "Linux"
+
+- name: MacOS setup
+  ansible.builtin.import_tasks: macos.yaml
+  when: ansible_facts.system == "Darwin"

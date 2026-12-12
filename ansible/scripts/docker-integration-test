@@ -58,7 +58,7 @@ if [[ $# -eq 0 ]]; then
 
     # Run playbook and capture output for deprecation analysis
     ANSIBLE_LOG="/var/lib/ansible-output.log"
-    if docker exec "$CONTAINER_ID" bash -c "set -o pipefail; cd /workspace && nix develop --command bash -c 'cd ansible && ansible-playbook -i inventory/test_local site.yaml' 2>&1 | tee $ANSIBLE_LOG"; then
+    if docker exec "$CONTAINER_ID" bash -c "set -o pipefail; cd /workspace && nix develop --command bash -c 'cd ansible && ansible-playbook -i inventory/test_local -i inventory/default/20-computed-groups.yaml site.yaml' 2>&1 | tee $ANSIBLE_LOG"; then
         EXIT_CODE=0
     else
         EXIT_CODE=$?

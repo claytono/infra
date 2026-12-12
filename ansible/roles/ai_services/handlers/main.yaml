@@ -1,0 +1,19 @@
+---
+# restarted unloads and reloads the job, so plist changes take effect too.
+- name: Restart CrispASR
+  community.general.launchd:
+    name: net.oneill.crispasr
+    state: restarted
+
+- name: Restart mlx-serve
+  community.general.launchd:
+    name: net.oneill.mlx-serve
+    state: restarted
+
+- name: Restart the IPv6 proxies
+  community.general.launchd:
+    name: "{{ item }}"
+    state: restarted
+  loop:
+    - net.oneill.crispasr-ipv6-proxy
+    - net.oneill.mlx-serve-ipv6-proxy
