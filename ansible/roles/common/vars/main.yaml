@@ -38,3 +38,12 @@ common_static_ipv6: >-
   }}
 # The group passwordless sudo is turned on for.
 common_sudo_group: "{{ 'admin' if ansible_facts.system == 'Darwin' else 'sudo' }}"
+# pmset -c values for macOS. Only keys pmset reports for AC power on this
+# Mac; autorestart isn't offered on a MacBook, which runs on its battery
+# through a power cut.
+common_pmset_ac:
+  sleep: 0
+  disksleep: 0
+  displaysleep: 10
+  womp: 1
+  powermode: 2

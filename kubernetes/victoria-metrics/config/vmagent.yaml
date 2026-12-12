@@ -33,6 +33,44 @@
   - target_label: __address__
     replacement: blackbox-exporter.default.svc:9115  # The blackbox exporter's real hostname:port.
 
+# hajnal's AI services, through the Tailscale egress Service in
+# kubernetes/tailscale-operator/hajnal-ai.yaml.
+- job_name: blackbox-crispasr
+  metrics_path: /probe
+  basic_auth:
+    username: vmagent
+    password_file: /etc/vm/secrets/vmagent-scrape-credentials/blackbox-exporter-password
+  params:
+    module: [http_2xx]
+  static_configs:
+  - targets:
+    - http://hajnal-ai.tailscale.svc.cluster.local:8090/health
+  relabel_configs:
+  - source_labels: [__address__]
+    target_label: __param_target
+  - source_labels: [__param_target]
+    target_label: instance
+  - target_label: __address__
+    replacement: blackbox-exporter.default.svc:9115
+
+- job_name: blackbox-mlx-serve
+  metrics_path: /probe
+  basic_auth:
+    username: vmagent
+    password_file: /etc/vm/secrets/vmagent-scrape-credentials/blackbox-exporter-password
+  params:
+    module: [http_mlx_serve_models]
+  static_configs:
+  - targets:
+    - http://hajnal-ai.tailscale.svc.cluster.local:11234/v1/models
+  relabel_configs:
+  - source_labels: [__address__]
+    target_label: __param_target
+  - source_labels: [__param_target]
+    target_label: instance
+  - target_label: __address__
+    replacement: blackbox-exporter.default.svc:9115
+
 - job_name: hass
   scrape_interval: 2s
   bearer_token_file: /etc/vm/secrets/vmagent-scrape-credentials/hass-bearer-token

@@ -1,0 +1,299 @@
+---
+# Read here rather than taken from the Tailscale role's fact, so a run with
+# --tags ai_services works too.
+- name: Read the Tailscale address
+  ansible.builtin.command: /opt/homebrew/bin/tailscale ip -4
+  register: ai_services_tailscale_ip
+  changed_when: false
+
+- name: Check the Tailscale address
+  ansible.builtin.assert:
+    that: ai_services_tailscale_ip.stdout is match('^100\.')
+    fail_msg: "tailscale ip -4 gave '{{ ai_services_tailscale_ip.stdout }}'"
+    quiet: true
+
+- name: Set the bind address
+  ansible.builtin.set_fact:
+    ai_services_bind: "{{ ai_services_tailscale_ip.stdout | trim }}"
+
+- name: Read the Tailscale IPv6 address
+  ansible.builtin.command: /opt/homebrew/bin/tailscale ip -6
+  register: ai_services_tailscale_ip6
+  changed_when: false
+
+- name: Check the Tailscale IPv6 address
+  ansible.builtin.assert:
+    that: ai_services_tailscale_ip6.stdout is match('^fd7a:115c:a1e0:')
+    fail_msg: "tailscale ip -6 gave '{{ ai_services_tailscale_ip6.stdout }}'"
+    quiet: true
+
+- name: Set the IPv6 proxy address
+  ansible.builtin.set_fact:
+    ai_services_bind6: "{{ ai_services_tailscale_ip6.stdout | trim }}"
+
+# The services take a single IPv4 address, but clients that resolve the
+# tailnet name, including the cluster's egress proxy, may connect over IPv6.
+# socat listens only on the Tailscale IPv6 address and forwards to the IPv4
+# bind; measured end to end, it adds no noticeable time (tailscale serve,
+# which runs through tailscaled's user-space network stack, added ~18%).
+- name: Install socat
+  community.general.homebrew:
+    name: socat
+    state: present
+    path: /opt/homebrew/bin
+  become: true
+  become_user: "{{ ai_services_user }}"
+
+- name: Create the release folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: wheel
+    mode: "0755"
+  loop:
+    - /opt/crispasr/{{ ai_services_crispasr_version }}
+    - /opt/mlx-serve/{{ ai_services_mlx_serve_version }}
+
+- name: Check which releases are installed
+  ansible.builtin.stat:
+    path: "{{ item.binary }}"
+  register: ai_services_installed
+  loop: "{{ ai_services_releases }}"
+  loop_control:
+    label: "{{ item.name }} {{ item.version }}"
+
+# /tmp is emptied at boot, so download only what isn't installed.
+- name: Download the releases
+  ansible.builtin.get_url:
+    url: "{{ item.item.url }}"
+    dest: "/tmp/{{ item.item.name }}-{{ item.item.version }}.tar.gz"
+    mode: "0644"
+  loop: "{{ ai_services_installed.results }}"
+  when: not item.stat.exists
+  loop_control:
+    label: "{{ item.item.name }} {{ item.item.version }}"
+
+# tar rather than unarchive, which needs GNU tar and macOS ships bsdtar.
+- name: Unpack the releases # noqa: command-instead-of-module
+  ansible.builtin.command:
+    cmd: "tar -xzf /tmp/{{ item.name }}-{{ item.version }}.tar.gz -C {{ item.dir }}"
+    creates: "{{ item.binary }}"
+  loop: "{{ ai_services_releases }}"
+  loop_control:
+    label: "{{ item.name }} {{ item.version }}"
+
+- name: Check the binaries run
+  ansible.builtin.command: "{{ item.binary }} --help"
+  loop: "{{ ai_services_releases }}"
+  loop_control:
+    label: "{{ item.name }} {{ item.version }}"
+  changed_when: false
+
+- name: Create the model folders
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  become: true
+  become_user: "{{ ai_services_user }}"
+  loop:
+    - "{{ ai_services_crispasr_model_path | dirname }}"
+    - "{{ ai_services_home }}/.cache/crispasr"
+    - "{{ ai_services_mlx_serve_model_path }}/1_Pooling"
+    - "{{ ai_services_mlx_serve_model_path }}/2_Normalize"
+
+# Each model's path includes its revision, so a file that exists is the
+# right one. Checking first saves get_url's request to Hugging Face on every
+# run (without a checksum it always asks whether the file changed).
+- name: Check which CrispASR model files are present
+  ansible.builtin.stat:
+    path: "{{ item.dest }}"
+  register: ai_services_crispasr_present
+  loop: "{{ ai_services_crispasr_downloads }}"
+  loop_control:
+    label: "{{ item.dest | basename }}"
+
+- name: Download the CrispASR models
+  ansible.builtin.get_url:
+    url: "{{ item.item.url }}"
+    dest: "{{ item.item.dest }}"
+    mode: "0644"
+    timeout: 60
+  become: true
+  become_user: "{{ ai_services_user }}"
+  loop: "{{ ai_services_crispasr_present.results }}"
+  when: not item.stat.exists
+  loop_control:
+    label: "{{ item.item.dest | basename }}"
+  notify: Restart CrispASR
+
+- name: Check which embedding model files are present
+  ansible.builtin.stat:
+    path: "{{ ai_services_mlx_serve_model_path }}/{{ item }}"
+  register: ai_services_mlx_present
+  loop: "{{ ai_services_mlx_serve_model_files }}"
+
+- name: Download the embedding model
+  ansible.builtin.get_url:
+    url: "https://huggingface.co/{{ ai_services_mlx_serve_model_repo }}/resolve/{{ ai_services_mlx_serve_model_revision }}/{{ item.item }}"
+    dest: "{{ ai_services_mlx_serve_model_path }}/{{ item.item }}"
+    mode: "0644"
+    timeout: 60
+  become: true
+  become_user: "{{ ai_services_user }}"
+  loop: "{{ ai_services_mlx_present.results }}"
+  when: not item.stat.exists
+  loop_control:
+    label: "{{ item.item }}"
+  notify: Restart mlx-serve
+
+# launchd opens a job's log files as the job's user, so the folder belongs
+# to that user; if the open fails, the job never starts.
+- name: Create the log folder
+  ansible.builtin.file:
+    path: "{{ ai_services_log_dir }}"
+    state: directory
+    owner: "{{ ai_services_user }}"
+    group: staff
+    mode: "0755"
+
+- name: Rotate the logs
+  ansible.builtin.template:
+    src: newsyslog.conf.j2
+    dest: /etc/newsyslog.d/ai-services.conf
+    owner: root
+    group: wheel
+    mode: "0644"
+
+- name: Install the CrispASR LaunchDaemon
+  ansible.builtin.template:
+    src: service.plist.j2
+    dest: /Library/LaunchDaemons/net.oneill.crispasr.plist
+    owner: root
+    group: wheel
+    mode: "0644"
+    validate: /usr/bin/plutil -lint %s
+  vars:
+    ai_services_label: net.oneill.crispasr
+    ai_services_log: "{{ ai_services_log_dir }}/crispasr.log"
+    ai_services_args:
+      - "{{ ai_services_crispasr_binary }}"
+      - --server
+      - -m
+      - "{{ ai_services_crispasr_model_path }}"
+      - --vad
+      - --host
+      - "{{ ai_services_bind }}"
+      - --port
+      - "{{ ai_services_crispasr_port }}"
+      - -l
+      - en
+  notify: Restart CrispASR
+
+- name: Install the mlx-serve LaunchDaemon
+  ansible.builtin.template:
+    src: service.plist.j2
+    dest: /Library/LaunchDaemons/net.oneill.mlx-serve.plist
+    owner: root
+    group: wheel
+    mode: "0644"
+    validate: /usr/bin/plutil -lint %s
+  vars:
+    ai_services_label: net.oneill.mlx-serve
+    ai_services_log: "{{ ai_services_log_dir }}/mlx-serve.log"
+    ai_services_args:
+      - "{{ ai_services_mlx_serve_binary }}"
+      - --model
+      - "{{ ai_services_mlx_serve_model_path }}"
+      - --host
+      - "{{ ai_services_bind }}"
+      - --port
+      - "{{ ai_services_mlx_serve_port }}"
+      - --no-plugins
+  notify: Restart mlx-serve
+
+- name: Install the IPv6 proxy LaunchDaemons
+  ansible.builtin.template:
+    src: service.plist.j2
+    dest: /Library/LaunchDaemons/{{ item.label }}.plist
+    owner: root
+    group: wheel
+    mode: "0644"
+    validate: /usr/bin/plutil -lint %s
+  vars:
+    ai_services_label: "{{ item.label }}"
+    ai_services_log: "{{ ai_services_log_dir }}/{{ item.label | replace('net.oneill.', '') }}.log"
+    # No retry option: until tailscaled has the IPv6 address the bind fails,
+    # socat exits and KeepAlive starts it again.
+    ai_services_args:
+      - /opt/homebrew/bin/socat
+      - TCP6-LISTEN:{{ item.port }},bind=[{{ ai_services_bind6 }}],reuseaddr,fork
+      - TCP4:{{ ai_services_bind }}:{{ item.port }}
+  loop:
+    - label: net.oneill.crispasr-ipv6-proxy
+      port: "{{ ai_services_crispasr_port }}"
+    - label: net.oneill.mlx-serve-ipv6-proxy
+      port: "{{ ai_services_mlx_serve_port }}"
+  loop_control:
+    label: "{{ item.label }}"
+  notify: Restart the IPv6 proxies
+
+# Load each job if it isn't loaded. Not community.general.launchd's
+# state: started, which restarts a job whose last exit was non-zero, as
+# happens when a service retries at boot until tailscaled has the address.
+- name: Check whether the services are loaded
+  ansible.builtin.command: launchctl print system/{{ item }}
+  register: ai_services_loaded
+  changed_when: false
+  failed_when: false
+  loop:
+    - net.oneill.crispasr
+    - net.oneill.mlx-serve
+    - net.oneill.crispasr-ipv6-proxy
+    - net.oneill.mlx-serve-ipv6-proxy
+
+- name: Load the services
+  ansible.builtin.command: launchctl bootstrap system /Library/LaunchDaemons/{{ item.item }}.plist
+  loop: "{{ ai_services_loaded.results }}"
+  when: item.rc != 0
+  changed_when: true
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Apply restarts before checking
+  ansible.builtin.meta: flush_handlers
+
+# Loading the models takes a few seconds; a release that won't start fails
+# the run here.
+- name: Check CrispASR answers
+  ansible.builtin.uri:
+    url: "http://{{ ai_services_bind }}:{{ ai_services_crispasr_port }}/health"
+  register: ai_services_crispasr_health
+  until: ai_services_crispasr_health.status == 200
+  retries: 24
+  delay: 5
+
+- name: Check mlx-serve has the embedding model
+  ansible.builtin.uri:
+    url: "http://{{ ai_services_bind }}:{{ ai_services_mlx_serve_port }}/v1/models"
+    return_content: true
+  register: ai_services_mlx_models
+  until: >-
+    ai_services_mlx_models.status == 200
+    and (ai_services_mlx_serve_model_repo | basename) in ai_services_mlx_models.content
+  retries: 24
+  delay: 5
+
+# Checked by listening socket, not a request: on macOS a connection from
+# the Mac to its own Tailscale IPv6 address hangs.
+- name: Check the IPv6 proxies are listening
+  ansible.builtin.command: lsof -nP -iTCP@[{{ ai_services_bind6 }}]:{{ item }} -sTCP:LISTEN
+  register: ai_services_proxy_listening
+  until: ai_services_proxy_listening.rc == 0
+  retries: 12
+  delay: 5
+  changed_when: false
+  loop:
+    - "{{ ai_services_crispasr_port }}"
+    - "{{ ai_services_mlx_serve_port }}"

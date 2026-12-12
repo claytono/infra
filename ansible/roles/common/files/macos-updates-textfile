@@ -1,0 +1,47 @@
+#!/bin/sh
+# Writes macos_updates_pending, the number of updates softwareupdate offers
+# within the installed major macOS version, to node_exporter's textfile
+# collector. A major upgrade is a deliberate step and isn't counted.
+#
+# Usage: macos-updates-textfile [softwareupdate-output-file [output-file]]
+# (the arguments are for testing). If softwareupdate fails, the output file
+# is left alone, so its age shows the job has stopped working.
+set -u
+out=${2:-/var/lib/node_exporter/textfile_collector/macos_updates.prom}
+
+if [ -n "${1:-}" ]; then
+  list=$(cat "$1") || exit 1
+else
+  list=$(softwareupdate -l 2>&1) || exit 1
+fi
+case "$list" in
+  *"No new software available"* | *"* Label:"*) ;;
+  *) echo "softwareupdate returned no update list" >&2; exit 1 ;;
+esac
+
+major=$(sw_vers -productVersion | cut -d. -f1)
+count=$(printf '%s\n' "$list" | awk -v major="$major" '
+  /^\* Label:/ { pending = 1; next }
+  pending && /Title:/ {
+    pending = 0
+    title = $0; sub(/^[ \t]*Title: /, "", title)
+    version = ""
+    if (match($0, /Version: [0-9][0-9.]*/)) version = substr($0, RSTART + 9, RLENGTH - 9)
+    split(version, v, ".")
+    if (title ~ /^macOS/ && v[1] != "" && v[1] != major) next
+    n++
+  }
+  END { print n + 0 }')
+
+dir=$(dirname "$out")
+mkdir -p "$dir"
+tmp=$(mktemp "$dir/.macos_updates.XXXXXX") || exit 1
+# A failed write (a full disk) leaves the last complete file in place.
+if ! {
+  echo "# HELP macos_updates_pending macOS updates available within the installed major version."
+  echo "# TYPE macos_updates_pending gauge"
+  echo "macos_updates_pending $count"
+} > "$tmp" || ! chmod 0644 "$tmp" || ! mv "$tmp" "$out"; then
+  rm -f "$tmp"
+  exit 1
+fi

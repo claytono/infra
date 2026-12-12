@@ -1,6 +1,7 @@
 ---
-ssh_keys:
-  - &xtal_ed25519 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB3URIT9ojo8mqsEjxmFu1C+Bxa3jdcKkUzM++IfDVmu coneill@xtal.oneill.net
+# Defined once and used by the Linux and macOS user lists.
+ssh_key_xtal: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB3URIT9ojo8mqsEjxmFu1C+Bxa3jdcKkUzM++IfDVmu coneill@xtal.oneill.net
+ssh_key_semaphore: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN7AvFF/VhzuKYU/RraQF0+vSYXbD9qYchfAbAZ96X2r semaphore-ansible-user
 
 genericusers_users:
   - name: root
@@ -20,7 +21,7 @@ genericusers_users:
       31623330393335316431616639363930316533373531373032633332666461303137336632643133
       3863663864623738386632343238376434646166316664386362
     ssh_keys:
-      - *xtal_ed25519
+      - "{{ ssh_key_xtal }}"
   - name: coneill
     comment: Clayton O'Neill
     shell: /bin/bash
@@ -40,11 +41,11 @@ genericusers_users:
       33363062373332323365643432326562326536613038353330646633373334623737633364626437
       3538373061646262626533386331656330343137353831393334
     ssh_keys:
-      - *xtal_ed25519
+      - "{{ ssh_key_xtal }}"
   - name: ansible
     comment: Ansible role user
     uid: 9000
     groups: [sudo]
     ssh_keys:
-      - *xtal_ed25519
-      - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIN7AvFF/VhzuKYU/RraQF0+vSYXbD9qYchfAbAZ96X2r semaphore-ansible-user
+      - "{{ ssh_key_xtal }}"
+      - "{{ ssh_key_semaphore }}"

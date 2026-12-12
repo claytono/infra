@@ -1,0 +1,13 @@
+# {{ ansible_managed }}
+# A running service keeps writing to the file it opened until it restarts
+# (launchd can't be told to reopen), so after a rotation it writes to
+# <name>.log.0, and the size limit doesn't apply again until a deploy,
+# reboot or macOS update restarts it onto the new file. Rotated files stay
+# uncompressed (no J), so <name>.log.0 stays readable and isn't compressed
+# while the service writes to it. macOS newsyslog accepts only the flags
+# BCDGJNUWZ; any other letter stops it rotating anything.
+# logfilename                                  owner:group      mode count size(KB) when flags
+{{ ai_services_log_dir }}/crispasr.log  {{ ai_services_user }}:staff  644  5  10240  *  N
+{{ ai_services_log_dir }}/mlx-serve.log  {{ ai_services_user }}:staff  644  5  10240  *  N
+{{ ai_services_log_dir }}/crispasr-ipv6-proxy.log  {{ ai_services_user }}:staff  644  5  1024  *  N
+{{ ai_services_log_dir }}/mlx-serve-ipv6-proxy.log  {{ ai_services_user }}:staff  644  5  1024  *  N

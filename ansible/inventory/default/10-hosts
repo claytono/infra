@@ -15,6 +15,7 @@ garagepi ansible_host=garagepi.oneill.net domain=oneill.net
 pifire ansible_host=pifire.oneill.net domain=oneill.net
 infra1 ansible_host=infra1.oneill.net domain=oneill.net
 p1 ansible_host=p1.oneill.net domain=oneill.net
+hajnal ansible_host=hajnal.oneill.net domain=oneill.net
 
 [kubernetes]
 k1
@@ -31,6 +32,12 @@ k2
 k3
 k4
 k5
+
+# Filled by group_by in kubernetes.yaml during a run. Declared empty so runs
+# that don't include a worker don't warn that the groups don't exist.
+[kubeadm_upgrade_tier_normal]
+
+[kubeadm_upgrade_tier_last]
 
 [nut]
 infra1
@@ -91,3 +98,8 @@ pantrypi
 
 [matter]
 pantrypi
+
+# Every host not listed here is in the computed linux group
+# (20-computed-groups.yaml).
+[macos]
+hajnal

@@ -135,9 +135,10 @@ locals {
       note     = "Raspberry Pi 4"
     }
     # hajnal has no network configuration of its own, so it never has the
-    # static ::74:70 address an AAAA record would point at.
+    # static ::74:70 address an AAAA record would point at. The MAC is its
+    # USB Ethernet adapter's; Wi-Fi stays on as a backup, on a dynamic address.
     hajnal = {
-      mac         = "f0:2f:4b:14:59:ef"
+      mac         = "c8:a3:62:c5:9d:57"
       ip          = "172.19.74.70"
       hostname    = "hajnal.oneill.net"
       note        = "Mac AI server"
