@@ -11,7 +11,7 @@ metadata:
     app.kubernetes.io/instance: vmoperator
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: victoria-metrics-operator
-    app.kubernetes.io/version: v0.75.2
+    app.kubernetes.io/version: v0.76.0
 webhooks:
   - clientConfig:
       service:
@@ -381,6 +381,32 @@ webhooks:
       service:
         namespace: vmoperator
         name: vmoperator
+        path: /validate-operator-victoriametrics-com-v1-vmestimator
+        port: 9443
+    failurePolicy: Fail
+    name: 'vmestimators.operator.victoriametrics.com'
+    admissionReviewVersions:
+      - v1
+    sideEffects: None
+    objectSelector:
+      matchExpressions:
+        - key: app.kubernetes.io/name
+          operator: NotIn
+          values: [victoria-metrics-operator]
+    rules:
+      - apiGroups:
+          - operator.victoriametrics.com
+        apiVersions:
+          - v1
+        operations:
+          - CREATE
+          - UPDATE
+        resources:
+          - vmestimators
+  - clientConfig:
+      service:
+        namespace: vmoperator
+        name: vmoperator
         path: /validate-operator-victoriametrics-com-v1beta1-vmnodescrape
         port: 9443
     failurePolicy: Fail
@@ -701,7 +727,7 @@ metadata:
     app.kubernetes.io/instance: vmoperator
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: victoria-metrics-operator
-    app.kubernetes.io/version: v0.75.2
+    app.kubernetes.io/version: v0.76.0
 spec:
   secretName: vmoperator-root-ca
   duration: 63800h0m0s
@@ -722,7 +748,7 @@ metadata:
     app.kubernetes.io/instance: vmoperator
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: victoria-metrics-operator
-    app.kubernetes.io/version: v0.75.2
+    app.kubernetes.io/version: v0.76.0
 spec:
   secretName: vmoperator-validation
   duration: 45800h0m0s
@@ -745,7 +771,7 @@ metadata:
     app.kubernetes.io/instance: vmoperator
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: victoria-metrics-operator
-    app.kubernetes.io/version: v0.75.2
+    app.kubernetes.io/version: v0.76.0
 spec:
   selfSigned: {}
 
@@ -760,7 +786,7 @@ metadata:
     app.kubernetes.io/instance: vmoperator
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: victoria-metrics-operator
-    app.kubernetes.io/version: v0.75.2
+    app.kubernetes.io/version: v0.76.0
 spec:
   ca:
     secretName: vmoperator-root-ca

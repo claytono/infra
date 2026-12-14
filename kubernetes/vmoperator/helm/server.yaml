@@ -9,7 +9,7 @@ metadata:
     app.kubernetes.io/instance: vmoperator
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: victoria-metrics-operator
-    app.kubernetes.io/version: v0.75.2
+    app.kubernetes.io/version: v0.76.0
 spec:
   replicas: 1
   selector:
@@ -33,10 +33,12 @@ spec:
         fsGroup: 2000
         runAsNonRoot: true
         runAsUser: 1000
+        seccompProfile:
+          type: RuntimeDefault
       serviceAccountName: vmoperator
       containers:
         - name: operator
-          image: victoriametrics/operator:v0.75.2
+          image: victoriametrics/operator:v0.76.0
           imagePullPolicy: IfNotPresent
           env:
             - name: VM_VMSINGLEDEFAULT_USEDEFAULTRESOURCES
