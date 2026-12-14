@@ -6,7 +6,7 @@
 # <ansible_host>:<node_exporter_port> sets node_exporter_scrape_address.
 node_exporter_enabled: true
 # renovate: datasource=github-releases depName=prometheus/node_exporter
-node_exporter_version: 1.12.1
+node_exporter_version: 1.13.1
 node_exporter_host: 0.0.0.0
 node_exporter_port: 9100
 node_exporter_options: --collector.textfile.directory=/var/lib/node_exporter/textfile_collector --log.level=info
