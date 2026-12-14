@@ -7,7 +7,7 @@ metadata:
   labels:
     app.kubernetes.io/name: valkey
     app.kubernetes.io/instance: immich-valkey
-    app.kubernetes.io/version: "9.1.3"
+    app.kubernetes.io/version: "9.2.0"
     app.kubernetes.io/managed-by: Helm
 data:
   init.sh: |
@@ -58,7 +58,7 @@ data:
     }
 
     test_master_alive() {
-      TEST="$(timeout 2s valkey-cli -h $MASTER -p 6379 $VALKEYUSER $VALKEYPWD ping)"
+      TEST="$(timeout 2s valkey-cli --no-auth-warning -h $MASTER -p 6379 $VALKEYUSER $VALKEYPWD ping)"
       if [ -z "$TEST" ]; then
         log "Master is not alive"
         return 1
@@ -138,7 +138,7 @@ data:
         log "Service resolved: ${SERVICE}"
       fi
       log "Try to detect cluster master.."
-      MASTER="$(timeout 2s valkey-cli -h immich-valkey -p 26379 $SENTINELUSER $SENTINELPWD sentinel get-master-addr-by-name valkeyha | head -n 1)"
+      MASTER="$(timeout 2s valkey-cli --no-auth-warning -h immich-valkey -p 26379 $SENTINELUSER $SENTINELPWD sentinel get-master-addr-by-name valkeyha | head -n 1)"
       if [ -z "$MASTER" ]; then
         log "No master found - This instance ($HOSTNAME) will be master now"
       else
@@ -149,7 +149,7 @@ data:
           if [ -f "/data/failover_restart" ]; then
             rm /data/failover_restart
             log "Forcing failover now"
-            valkey-cli -h immich-valkey -p 26379 $SENTINELUSER $SENTINELPWD sentinel failover valkeyha
+            valkey-cli --no-auth-warning -h immich-valkey -p 26379 $SENTINELUSER $SENTINELPWD sentinel failover valkeyha
           else
             log "Waiting for failover before restart"
             sleep 35
@@ -165,7 +165,7 @@ data:
             if [ -f "/data/failover_restart" ]; then
               rm /data/failover_restart
               log "Master is still dead! - forcing failover and retry pod initialization"
-              valkey-cli -h immich-valkey -p 26379 $SENTINELUSER $SENTINELPWD sentinel failover valkeyha
+              valkey-cli --no-auth-warning -h immich-valkey -p 26379 $SENTINELUSER $SENTINELPWD sentinel failover valkeyha
             else
               log "Dead master at address $MASTER detected! - waiting for failover"
               sleep 35

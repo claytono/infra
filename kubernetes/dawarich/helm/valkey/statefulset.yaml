@@ -7,7 +7,7 @@ metadata:
   labels:
     app.kubernetes.io/name: valkey
     app.kubernetes.io/instance: valkey
-    app.kubernetes.io/version: "9.1.3"
+    app.kubernetes.io/version: "9.2.0"
     app.kubernetes.io/managed-by: Helm
 spec:
   replicas: 1
@@ -21,7 +21,7 @@ spec:
     metadata:
       annotations:
         checksum/customconfig: 01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b
-        checksum/scripts: 9a7fcbc65f80d1e872730f0a03f57c3d05e10b0f40089dffa6ff63692e4af303
+        checksum/scripts: 73fc5c920bdb9dbb4eb75ff147c780c6625edd340573c32c7734ed5c33528540
         reloader.stakater.com/auto: "true"
       labels:
         app.kubernetes.io/name: valkey
@@ -44,7 +44,7 @@ spec:
             runAsGroup: 999
             runAsNonRoot: true
             runAsUser: 999
-          image: "docker.io/valkey/valkey:9.1.3"
+          image: "docker.io/valkey/valkey:9.2.0"
           imagePullPolicy: IfNotPresent
           envFrom:
           volumeMounts:
@@ -67,7 +67,7 @@ spec:
             runAsGroup: 999
             runAsNonRoot: true
             runAsUser: 999
-          image: "docker.io/valkey/valkey:9.1.3"
+          image: "docker.io/valkey/valkey:9.2.0"
           imagePullPolicy: IfNotPresent
           ports:
             - name: valkey
