@@ -128,6 +128,34 @@
   when: "'pi' in group_names"
   tags: onboard_wifi
 
+# At USB 3 speed an MT7612U stops answering once it is sent a frame longer
+# than 3072 bytes, and only cutting its power brings it back. Only
+# aggregated frames (A-MSDU) are that long, and mt76 sends them only while
+# it uses scatter-gather on USB, so turning that off keeps every frame
+# short. Fixed upstream by openwrt/mt76 476d215f3860, which caps the frame
+# size instead. The option applies only while mt76_usb is loaded, which
+# happens only for a MediaTek USB Wi-Fi adapter; other mt76 USB chips lose
+# some throughput too. Takes effect when the driver next loads.
+- name: Create the module options directory
+  ansible.builtin.file:
+    path: /etc/modprobe.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  tags: mt76_usb
+
+- name: Turn off USB scatter-gather for mt76 Wi-Fi adapters
+  ansible.builtin.copy:
+    dest: /etc/modprobe.d/mt76-usb.conf
+    content: |
+      # Managed by Ansible - do not edit
+      options mt76_usb disable_usb_sg=1
+    owner: root
+    group: root
+    mode: "0644"
+  tags: mt76_usb
+
 # ramoops keeps the kernel's console output in reserved RAM that survives a
 # warm reset, so the messages from before a watchdog reboot can be read
 # afterwards (systemd-pstore moves them to /var/lib/systemd/pstore). On a Pi
