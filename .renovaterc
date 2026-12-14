@@ -73,6 +73,14 @@
       "transformTemplates": [
         "{ \"releases\": [items.{ \"version\": version, \"releaseTimestamp\": createdAt }] }"
       ]
+    },
+    "raspios-lite-arm64": {
+      "description": "Raspberry Pi OS Lite arm64 images from the download site's directory index, one version per dated directory, with the directory's time as its release time. The index shows UK local time, read here as UTC, so in summer the 14-day wait runs an hour long. A new Debian release arrives as an ordinary date update; rpi-image-customize refuses an image from any release but its RELEASE. pi-gen is tagged on days no Lite image is published, so its tags are not a usable version source.",
+      "defaultRegistryUrlTemplate": "https://downloads.raspberrypi.com/raspios_lite_arm64/images/",
+      "format": "plain",
+      "transformTemplates": [
+        "{ \"releases\": $append([], releases.version[$contains($, /href=\"raspios_lite_arm64-\\d{4}-\\d{2}-\\d{2}\\//)].( $m := $match($, /href=\"raspios_lite_arm64-(\\d{4}-\\d{2}-\\d{2})\\/\".*<td align=\"right\">(\\d{4}-\\d{2}-\\d{2}) (\\d{2}:\\d{2})/); { \"version\": $m.groups[0], \"releaseTimestamp\": $m.groups[1] & \"T\" & $m.groups[2] & \":00Z\" } )) }"
+      ]
     }
   },
   "customManagers": [
@@ -174,15 +182,16 @@
     },
     {
       "customType": "regex",
+      "description": "Raspberry Pi OS Lite image, named by the date of its download directory",
       "managerFilePatterns": [
         "scripts/rpi-image-customize"
       ],
       "matchStrings": [
-        "IMAGE_TAG=\"(?<currentValue>\\d{4}-\\d{2}-\\d{2}-raspios-trixie-arm64)\""
+        "IMAGE_DATE=\"(?<currentValue>\\d{4}-\\d{2}-\\d{2})\""
       ],
-      "datasourceTemplate": "github-tags",
-      "depNameTemplate": "RPi-Distro/pi-gen",
-      "versioningTemplate": "regex:^(?<major>\\d{4})-(?<minor>\\d{2})-(?<patch>\\d{2})-raspios-trixie-arm64$"
+      "datasourceTemplate": "custom.raspios-lite-arm64",
+      "depNameTemplate": "raspios-lite-arm64",
+      "versioningTemplate": "regex:^(?<major>\\d{4})-(?<minor>\\d{2})-(?<patch>\\d{2})$"
     },
     {
       "customType": "regex",
