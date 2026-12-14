@@ -36,7 +36,7 @@ terraform {
     }
     proxmox = {
       source  = "bpg/proxmox"
-      version = "~> 0.122"
+      version = "~> 0.124"
     }
     healthchecksio = {
       source  = "kristofferahl/healthchecksio"
