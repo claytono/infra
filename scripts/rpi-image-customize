@@ -16,13 +16,18 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 POST_INSTALL="$REPO_ROOT/ansible/roles/os-install/files/post-install.sh"
 
-# Image configuration
-IMAGE_TAG="2026-10-06-raspios-trixie-arm64"
-RELEASE="${IMAGE_TAG#*-*-*-raspios-}"
-RELEASE="${RELEASE%-arm64}"
+# Image configuration. IMAGE_DATE names the image's directory on the download
+# site, raspios_lite_arm64-<IMAGE_DATE>/. The image file inside it can carry an
+# earlier date in its own name, so the file is found by listing the directory.
+# RELEASE is the Debian release the image must be built on. Raspberry Pi moves
+# this download site to a new release without changing its name, so an image
+# from any other release is refused; changing release is a deliberate edit.
+IMAGE_DATE="2026-10-06"
+RELEASE="trixie"
 IMAGE_BASE_URL="https://downloads.raspberrypi.com/raspios_lite_arm64/images"
+IMAGE_DIR_URL="${IMAGE_BASE_URL}/raspios_lite_arm64-${IMAGE_DATE}"
 IMAGE_DIR="/tmp/rpi-images"
-IMAGE_FILENAME="${IMAGE_TAG}-lite.img"
+IMAGE_FILENAME="raspios_lite_arm64-${RELEASE}-${IMAGE_DATE}.img"
 IMAGE_XZ_FILENAME="${IMAGE_FILENAME}.xz"
 IMAGE_XZ="$IMAGE_DIR/$IMAGE_XZ_FILENAME"
 IMAGE="$IMAGE_DIR/$IMAGE_FILENAME"
@@ -46,7 +51,7 @@ Arguments:
     --use-test-data   Use test credentials (no 1Password required, ethernet only)
     --output PATH     Write customized image to PATH instead of modifying in place
 
-The script automatically downloads Raspberry Pi OS Lite ($RELEASE) if not cached.
+The script automatically downloads Raspberry Pi OS Lite ($RELEASE, $IMAGE_DATE) if not cached.
 
 Examples:
     $(basename "$0") --hostname zwavejs
@@ -128,46 +133,38 @@ unmount_existing() {
 }
 
 resolve_image_url() {
-    local index_html
-    local dir
-    local url
-    local -a dirs=()
-    local -a matches=()
+    local listing
+    local file
+    local -a files=()
 
-    echo "Resolving image URL for $IMAGE_XZ_FILENAME..." >&2
-    index_html=$(curl -fsL "${IMAGE_BASE_URL}/")
-    while IFS= read -r dir; do
-        dirs+=("$dir")
+    echo "Resolving image in ${IMAGE_DIR_URL}/..." >&2
+    if ! listing=$(curl -fsL "${IMAGE_DIR_URL}/"); then
+        echo "Error: Could not read ${IMAGE_DIR_URL}/" >&2
+        exit 1
+    fi
+    while IFS= read -r file; do
+        files+=("$file")
     done < <(
-        printf '%s' "$index_html" |
-            grep -oE 'raspios_lite_arm64-[0-9]{4}-[0-9]{2}-[0-9]{2}/' |
-            sort -u -r
+        printf '%s' "$listing" |
+            grep -oE 'href="[^"/]+-lite\.img\.xz"' |
+            sed -E 's/^href="(.*)"$/\1/' |
+            sort -u
     )
 
-    if [[ ${#dirs[@]} -eq 0 ]]; then
-        echo "Error: Could not find any Raspberry Pi image directories at $IMAGE_BASE_URL" >&2
-        exit 1
-    fi
-
-    for dir in "${dirs[@]}"; do
-        url="${IMAGE_BASE_URL}/${dir%/}/${IMAGE_XZ_FILENAME}"
-        if curl -fsIL "$url" > /dev/null; then
-            matches+=("$url")
+    if [[ ${#files[@]} -ne 1 ]]; then
+        echo "Error: Expected one -lite.img.xz image in ${IMAGE_DIR_URL}/, found ${#files[@]}" >&2
+        if [[ ${#files[@]} -gt 0 ]]; then
+            printf '  %s\n' "${files[@]}" >&2
         fi
-    done
-
-    if [[ ${#matches[@]} -eq 0 ]]; then
-        echo "Error: Expected image $IMAGE_XZ_FILENAME was not found in the Raspberry Pi downloads index" >&2
         exit 1
     fi
 
-    if [[ ${#matches[@]} -gt 1 ]]; then
-        echo "Error: Expected image $IMAGE_XZ_FILENAME matched multiple download URLs:" >&2
-        printf '  %s\n' "${matches[@]}" >&2
+    if [[ "${files[0]}" != *"-raspios-${RELEASE}-arm64-lite.img.xz" ]]; then
+        echo "Error: ${files[0]} is not a ${RELEASE} image; change RELEASE deliberately to move to a new Debian release" >&2
         exit 1
     fi
 
-    echo "${matches[0]}"
+    echo "${IMAGE_DIR_URL}/${files[0]}"
 }
 
 validate_cached_archive() {
@@ -201,7 +198,7 @@ download_image() {
     if [[ ! -f "$IMAGE_XZ" ]]; then
         image_url=$(resolve_image_url)
         tmp_archive=$(mktemp "$IMAGE_DIR/${IMAGE_XZ_FILENAME}.tmp.XXXXXX")
-        echo "Downloading Raspberry Pi OS Lite ($RELEASE) from $image_url..."
+        echo "Downloading Raspberry Pi OS Lite from $image_url..."
         if ! curl -fL -o "$tmp_archive" "$image_url"; then
             rm -f "$tmp_archive"
             echo "Error: Failed to download $IMAGE_XZ_FILENAME" >&2
