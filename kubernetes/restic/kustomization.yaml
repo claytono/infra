@@ -42,4 +42,4 @@ configMapGenerator:
 
 images:
 - name: creativeprojects/resticprofile
-  newTag: 0.34.0@sha256:f5495831c9ebed368c4241a58752475a90cbbabd1db6c81931933881e6d231d6
+  newTag: 0.35.0@sha256:3389194174cd2f5e5c811bd5bcce929413c1dd52b9f6ca17b43f0177baf30942
