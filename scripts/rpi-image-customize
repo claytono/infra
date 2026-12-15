@@ -22,7 +22,7 @@ POST_INSTALL="$REPO_ROOT/ansible/roles/os-install/files/post-install.sh"
 # RELEASE is the Debian release the image must be built on. Raspberry Pi moves
 # this download site to a new release without changing its name, so an image
 # from any other release is refused; changing release is a deliberate edit.
-IMAGE_DATE="2026-10-06"
+IMAGE_DATE="2026-11-30"
 RELEASE="trixie"
 IMAGE_BASE_URL="https://downloads.raspberrypi.com/raspios_lite_arm64/images"
 IMAGE_DIR_URL="${IMAGE_BASE_URL}/raspios_lite_arm64-${IMAGE_DATE}"
