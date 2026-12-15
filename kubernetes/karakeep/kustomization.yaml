@@ -21,8 +21,7 @@ commonAnnotations:
 images:
 - name: ghcr.io/karakeep-app/karakeep
   newTag: 0.35.0@sha256:6f7d32ef296ddf1fc7c67ff56b8a201b7006a6a47b92b202afee1338841b353d
-- name: gcr.io/zenika-hub/alpine-chrome
-  newName: ghcr.io/karakeep-app/karakeep-chrome
+- name: ghcr.io/karakeep-app/karakeep-chrome
   newTag: 158.0.8127.88-r1@sha256:4f23c2630fbcea09c4a8a5272490855f2dd25686017ab379fbec78615782782d
 - name: getmeili/meilisearch
   newTag: v1.59.0@sha256:159db8c7967f7443f7f4b73fe0382e31cbdc27727641d9867d246c71685ad0e5
