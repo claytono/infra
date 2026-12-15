@@ -1,6 +1,6 @@
 ---
 # renovate: datasource=docker
-matter_otbr_image: "openthread/border-router:latest@sha256:df18297b4ebf179ead1347290c8bb1f200d40df78c81b504b0ec883b0784d15a"
+matter_otbr_image: "openthread/border-router:v2026.12.0@sha256:4798f4c0ddc8f80160e2fec36d3594e0910fe4f6d6e869ef3164b77acc2b0b3c"
 # renovate: datasource=docker
 matter_server_image: "ghcr.io/matter-js/matterjs-server:1.6.0@sha256:9eb98c839d0b4b07f9230b96ad52de570f7f2a7c286c5992b4c04b6b26c08a3f"
 
