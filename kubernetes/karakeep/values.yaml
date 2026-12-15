@@ -98,6 +98,8 @@ controllers:
   chrome:
     containers:
       chrome:
+        image:
+          pullPolicy: IfNotPresent
         # Match Karakeep v0.33.2's documented Chrome crawler settings. The
         # image entrypoint owns the remote-debugging address and port.
         # https://github.com/karakeep-app/karakeep/blob/v0.33.2/docs/docs/06-administration/09-chrome-image-migration.md

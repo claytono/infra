@@ -8,7 +8,7 @@ metadata:
     app.kubernetes.io/instance: karakeep
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: karakeep
-    app.kubernetes.io/version: 0.34.0
+    app.kubernetes.io/version: 0.35.0
   namespace: karakeep
 stringData:
   MEILI_MASTER_KEY: 'bogus'
@@ -25,7 +25,7 @@ metadata:
     app.kubernetes.io/instance: karakeep
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: karakeep
-    app.kubernetes.io/version: 0.34.0
+    app.kubernetes.io/version: 0.35.0
   namespace: karakeep
 spec:
   accessModes:
@@ -51,7 +51,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: karakeep
     app.kubernetes.io/service: karakeep-chrome
-    app.kubernetes.io/version: 0.34.0
+    app.kubernetes.io/version: 0.35.0
   namespace: karakeep
 spec:
   type: ClusterIP
@@ -76,7 +76,7 @@ metadata:
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: karakeep
     app.kubernetes.io/service: karakeep
-    app.kubernetes.io/version: 0.34.0
+    app.kubernetes.io/version: 0.35.0
   namespace: karakeep
 spec:
   type: ClusterIP
@@ -102,7 +102,7 @@ metadata:
     app.kubernetes.io/instance: karakeep
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: karakeep
-    app.kubernetes.io/version: 0.34.0
+    app.kubernetes.io/version: 0.35.0
   namespace: karakeep
 spec:
   revisionHistoryLimit: 3
@@ -137,7 +137,8 @@ spec:
           - --hide-scrollbars
           - --disable-blink-features=AutomationControlled
           - --window-size=1440,900
-          image: gcr.io/zenika-hub/alpine-chrome:124
+          image: ghcr.io/karakeep-app/karakeep-chrome:release
+          imagePullPolicy: IfNotPresent
           livenessProbe:
             failureThreshold: 3
             initialDelaySeconds: 0
@@ -159,12 +160,12 @@ spec:
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
-              add:
-              - SYS_ADMIN
+              drop:
+              - ALL
             readOnlyRootFilesystem: true
-            runAsGroup: 1000
+            runAsGroup: 65534
             runAsNonRoot: true
-            runAsUser: 1000
+            runAsUser: 65534
           volumeMounts:
           - mountPath: /tmp
             name: chrome-tmp
@@ -188,7 +189,7 @@ metadata:
     app.kubernetes.io/instance: karakeep
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: karakeep
-    app.kubernetes.io/version: 0.34.0
+    app.kubernetes.io/version: 0.35.0
   namespace: karakeep
 spec:
   revisionHistoryLimit: 3
@@ -288,7 +289,7 @@ spec:
               name: karakeep-meilisearch
           - secretRef:
               name: karakeep-oidc
-          image: ghcr.io/karakeep-app/karakeep:0.34.0
+          image: ghcr.io/karakeep-app/karakeep:0.35.0
           livenessProbe:
             httpGet:
               path: /api/health
@@ -328,7 +329,7 @@ metadata:
     app.kubernetes.io/instance: karakeep
     app.kubernetes.io/managed-by: Helm
     app.kubernetes.io/name: karakeep
-    app.kubernetes.io/version: 0.34.0
+    app.kubernetes.io/version: 0.35.0
   annotations:
     ak-oidc-callback: /api/auth/callback/custom
     ak-type: oidc
