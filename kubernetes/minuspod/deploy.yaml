@@ -63,30 +63,6 @@ spec:
             secretKeyRef:
               name: minuspod-openrouter-env
               key: OPENROUTER_API_KEY
-        - name: WHISPER_BACKEND
-          value: parakeet
-        - name: WHISPER_LANGUAGE
-          value: en
-        # Make glibc return freed memory to the OS. Without these, the
-        # Parakeet backend grew about 0.65 GiB per episode and never shrank;
-        # with them it stays near 2 GiB while transcribing and drops below
-        # 1 GiB when the model unloads, with no measurable CPU cost.
-        # Two malloc arenas instead of up to eight per core, so freed memory
-        # doesn't sit stranded across many per-thread heaps.
-        - name: MALLOC_ARENA_MAX
-          value: '2'
-        # Serve allocations of 128 KiB or more with mmap, so freeing them
-        # unmaps them immediately. Setting it also stops glibc from raising
-        # the threshold on its own (up to 32 MiB), which is what let large
-        # buffers stay in the heap after use.
-        - name: MALLOC_MMAP_THRESHOLD_
-          value: '131072'
-        # Release free memory at the top of the heap once it passes 128 KiB.
-        # Setting it keeps glibc from raising this threshold as well.
-        - name: MALLOC_TRIM_THRESHOLD_
-          value: '131072'
-        - name: TRANSCRIBE_CONCURRENT_CHUNKS
-          value: '1'
         - name: MINUSPOD_TRUSTED_PROXY_COUNT
           value: '1'
         - name: SESSION_COOKIE_SECURE
