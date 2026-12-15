@@ -59,6 +59,7 @@ tools/recyclarr/data/logs/
 tools/recyclarr/data/repositories/
 tools/recyclarr/data/resources/
 tools/recyclarr/data/state/
+tools/recyclarr/data/recyclarr-server.lock
 
 # Beads (JSONL committed only to beads-sync branch)
 .beads/issues.jsonl
