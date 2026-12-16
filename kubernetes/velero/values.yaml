@@ -52,7 +52,7 @@ metrics:
 initContainers:
 - name: velero-plugin-for-aws
   # renovate: datasource=docker depName=velero/velero-plugin-for-aws
-  image: velero/velero-plugin-for-aws:v1.14.5@sha256:10e721576fcdad8b3cf2824015f8bab859d86282bb70f4492be80bec00ff5d84
+  image: velero/velero-plugin-for-aws:v1.15.0@sha256:cb8fdbefc54e2d99b124f6611bc8cad31a1e546689dfb2a32c9307339c492750
   volumeMounts:
   - mountPath: /target
     name: plugins
