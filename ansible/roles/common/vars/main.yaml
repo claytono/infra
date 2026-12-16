@@ -11,8 +11,10 @@ common_packages_to_install:
   - bind9-host
   - bzip2
   - ca-certificates
+  - conntrack
   - curl
   - bind9-dnsutils
+  - ethtool
   - htop
   - lsb-release
   - psmisc
