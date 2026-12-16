@@ -33,6 +33,14 @@ spec:
         - --entryPoints.traefik.address=:8080/tcp
         - --entryPoints.websecure.address=:8443/tcp
         - --entryPoints.websecure.http.tls=true
+        # Reject any request with a header name holding anything but letters,
+        # digits and dashes (X_Forwarded_For aliases X-Forwarded-For), or with
+        # an encoded null or backslash in its path, which Plex may misread.
+        - --global.aliasHeadersStrategy=reject
+        - --entryPoints.traefik.http.encodedCharacters.allowEncodedNullCharacter=false
+        - --entryPoints.traefik.http.encodedCharacters.allowEncodedBackSlash=false
+        - --entryPoints.websecure.http.encodedCharacters.allowEncodedNullCharacter=false
+        - --entryPoints.websecure.http.encodedCharacters.allowEncodedBackSlash=false
         - --ping=true
         - --providers.file.directory=/etc/traefik/dynamic
         - --providers.file.watch=true
