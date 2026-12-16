@@ -1,4 +1,16 @@
 ---
+# Recommended packages add optional features we don't use, such as
+# Netdata's preview plugins; a role that wants one installs it by name.
+# Packages already installed as recommendations stay, since autoremove
+# keeps anything an installed package recommends.
+- name: Don't install recommended packages
+  ansible.builtin.copy:
+    content: |
+      # Managed by Ansible (roles/common).
+      APT::Install-Recommends "false";
+    dest: /etc/apt/apt.conf.d/99no-recommends
+    mode: "0644"
+
 - name: Take OpenSSH from backports
   ansible.builtin.import_tasks: openssh_backports.yaml
 
