@@ -66,6 +66,17 @@
     mode: "0755"
   when: "'docker' in group_names"
 
+# The scripts plugin watches this directory for job files and logs an
+# error every minute while it doesn't exist. The package doesn't
+# create it.
+- name: Ensure netdata scripts.d config directory exists
+  ansible.builtin.file:
+    path: /etc/netdata/scripts.d
+    state: directory
+    owner: root
+    group: netdata
+    mode: "0755"
+
 - name: Deploy netdata Docker collector config
   ansible.builtin.copy:
     content: |
