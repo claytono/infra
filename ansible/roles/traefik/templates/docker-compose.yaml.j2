@@ -34,6 +34,14 @@ services:
       - "--entrypoints.web.address=:80"
       - "--entrypoints.websecure.address=:443"
       - "--entrypoints.wss.address=:3443"
+      # Reject any request with a header name holding anything but letters,
+      # digits and dashes (X_Forwarded_For aliases X-Forwarded-For), or with
+      # an encoded null or backslash in its path, which backends may misread.
+      - "--global.aliasHeadersStrategy=reject"
+{% for entrypoint in ['web', 'websecure', 'wss'] %}
+      - "--entrypoints.{{ entrypoint }}.http.encodedCharacters.allowEncodedNullCharacter=false"
+      - "--entrypoints.{{ entrypoint }}.http.encodedCharacters.allowEncodedBackSlash=false"
+{% endfor %}
       # Automatic HTTP to HTTPS redirect
       - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
       - "--entrypoints.web.http.redirections.entrypoint.scheme=https"
