@@ -366,6 +366,7 @@ template:
 - trigger:
   - platform: state
     entity_id: binary_sensor.washer_running
+    from: 'on'  # ignore unavailable -> off when the Z-Wave sensor comes back
     to: 'off'  # no extra 'for:' needed; we already debounce via delay_off
   binary_sensor:
   - name: Washer Done (Alexa)
