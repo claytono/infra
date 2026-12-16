@@ -98,8 +98,8 @@ parent:
             url: http://prometheus-pve-exporter.o11y.svc:9221/pve?target=p1.oneill.net&cluster=1&node=0
           - name: proxmox-p1
             url: http://prometheus-pve-exporter.o11y.svc:9221/pve?target=p1.oneill.net&cluster=0&node=1
-    # Replaces the stock cpu.conf from the netdata/netdata:v2.12.3 image,
-    # which the netdata Helm chart 3.7.179 in Chart.yaml deploys. See
+    # Replaces the stock cpu.conf from the netdata/netdata:v2.13.0 image,
+    # which the netdata Helm chart 3.7.182 in Chart.yaml deploys. See
     # .agents/rules/upstream-copies.md. Netdata loads this copy, mounted at
     # the path below, in place of the stock file. Upstream's version is
     # src/health/health.d/cpu.conf in the netdata/netdata repository. The
@@ -145,7 +145,7 @@ parent:
 
         template: 20min_steal_cpu
         on: system.cpu
-        class: Latency
+        class: Utilization
         type: System
         component: CPU
         host labels: _os=linux
@@ -157,8 +157,8 @@ parent:
         summary: System CPU steal time
         info: Average CPU steal time over the last 20 minutes
         to: silent
-    # Replaces the stock upsd.conf from the netdata/netdata:v2.12.3 image,
-    # which the netdata Helm chart 3.7.179 in Chart.yaml deploys. See
+    # Replaces the stock upsd.conf from the netdata/netdata:v2.13.0 image,
+    # which the netdata Helm chart 3.7.182 in Chart.yaml deploys. See
     # .agents/rules/upstream-copies.md. Netdata loads this copy, mounted at
     # the path below, in place of the stock file. Upstream's version is
     # src/health/health.d/upsd.conf in the netdata/netdata repository.
@@ -177,7 +177,7 @@ parent:
         template: upsd_10min_ups_load
         on: upsd.ups_load
         class: Utilization
-        type: Power Supply
+        type: Hardware
         component: UPS
         lookup: average -10m unaligned of load
         units: %
@@ -191,8 +191,8 @@ parent:
 
         template: upsd_ups_battery_charge
         on: upsd.ups_battery_charge
-        class: Errors
-        type: Power Supply
+        class: Utilization
+        type: Hardware
         component: UPS
         lookup: average -60s unaligned of charge
         units: %
@@ -207,8 +207,8 @@ parent:
         template: upsd_ups_last_collected_secs
         on: upsd.ups_load
         class: Latency
-        type: Power Supply
-        component: UPS device
+        type: Hardware
+        component: UPS
         calc: $now - $last_collected_t
         every: 10s
         units: seconds ago
