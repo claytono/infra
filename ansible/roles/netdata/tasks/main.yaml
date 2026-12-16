@@ -29,6 +29,12 @@
     name:
       - "netdata={{ netdata_version }}"
       - "netdata-user={{ netdata_version }}"
+      # Netdata only recommends these, and apt doesn't install
+      # recommendations here.
+      - "netdata-plugin-network-viewer={{ netdata_version }}"
+      - "netdata-plugin-scripts={{ netdata_version }}"
+      - "netdata-plugin-systemd-journal={{ netdata_version }}"
+      - "netdata-plugin-systemd-units={{ netdata_version }}"
     state: present
     update_cache: "{{ netdata_repo is changed }}"
     allow_downgrade: true
