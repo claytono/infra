@@ -11,7 +11,7 @@ spec:
   useLegacyNaming: true
   image:
     repository: victoriametrics/victoria-metrics
-    tag: v1.156.0@sha256:da8a90ac0912f16589be2b96a6441a2fca4bca415c83783d972d92e3b5b66970
+    tag: v1.157.0@sha256:322a7a92fdcc269280e9c38af94c83bc76827a31b792acbc60e44394e7f29c20
   priorityClassName: monitoring
   # The operator defaults to 8429 and forwards 8428 to it; listening on 8428
   # keeps one port, as before.
