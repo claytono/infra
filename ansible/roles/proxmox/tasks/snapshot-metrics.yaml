@@ -1,0 +1,38 @@
+---
+- name: Create /usr/local/libexec
+  ansible.builtin.file:
+    path: /usr/local/libexec
+    state: directory
+    mode: "0755"
+
+# The node_exporter play creates this directory too, but it may run after
+# this role, and the timer below must have somewhere to write on a new host.
+- name: Create textfile collector directory
+  ansible.builtin.file:
+    path: /var/lib/node_exporter/textfile_collector
+    state: directory
+    mode: "0755"
+    owner: node_exporter
+    group: node_exporter
+
+- name: Install pve_snapshots.py
+  ansible.builtin.copy:
+    src: pve_snapshots.py
+    dest: /usr/local/libexec/pve_snapshots.py
+    mode: "0755"
+
+- name: Install Proxmox snapshot metrics service and timer
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    mode: "0644"
+  loop:
+    - pve-snapshots-textfile.service
+    - pve-snapshots-textfile.timer
+
+- name: Enable Proxmox snapshot metrics timer
+  ansible.builtin.systemd:
+    name: pve-snapshots-textfile.timer
+    daemon_reload: true
+    enabled: true
+    state: started

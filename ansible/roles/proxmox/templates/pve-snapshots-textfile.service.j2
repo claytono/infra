@@ -1,0 +1,10 @@
+{{ ansible_managed | comment }}
+[Unit]
+Description=Write Proxmox snapshot times for the node_exporter textfile collector
+
+[Service]
+Type=oneshot
+# pvesh reads the cluster configuration, which only root can.
+# ExecStart runs a shell, which would otherwise log as "sh".
+SyslogIdentifier=pve-snapshots-textfile
+ExecStart=/bin/sh -c '/usr/local/libexec/pve_snapshots.py >/var/lib/node_exporter/textfile_collector/pve_snapshots.prom.tmp && mv /var/lib/node_exporter/textfile_collector/pve_snapshots.prom.tmp /var/lib/node_exporter/textfile_collector/pve_snapshots.prom'
