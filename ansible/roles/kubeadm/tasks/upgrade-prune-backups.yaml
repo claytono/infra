@@ -1,0 +1,19 @@
+---
+# Every apply copies etcd's data directory (about 650 MB) and the static pod
+# manifests into /etc/kubernetes/tmp, and kubeadm never removes them, so they
+# fill the control plane's disk until the kubelet starts evicting pods. This
+# removes those older than kubeadm_backups_max_age. Each directory's
+# modification time is when kubeadm wrote the backup.
+- name: "Upgrade: find kubeadm's expired upgrade backups"
+  ansible.builtin.find:
+    paths: /etc/kubernetes/tmp
+    patterns: ["kubeadm-backup-etcd-*", "kubeadm-backup-manifests-*"]
+    file_type: directory
+    age: "{{ kubeadm_backups_max_age }}"
+  register: kubeadm_backups
+
+- name: "Upgrade: remove the expired upgrade backups"
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: "{{ kubeadm_backups.files | map(attribute='path') | sort }}"
