@@ -7,9 +7,6 @@ namespace: default
 commonAnnotations:
   argoManaged: 'true'
 
-components:
-- ../components/authentik
-
 resources:
 - deploy.yaml
 - externalsecret.yaml

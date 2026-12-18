@@ -29,8 +29,15 @@ command enabled in the `commands:` block of `config.yml` (currently `recheck`,
 
 ```bash
 started_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-kubectl exec deploy/qbit-manage -- curl -sS -X POST http://localhost:8181/api/run-command -H 'Content-Type: application/json' -d '{"commands": ["recheck", "rem_unregistered", "tag_tracker_error"], "skip_qb_version_check": true}'
+kubectl exec deploy/qbit-manage -- sh -c 'printf "user = \"%s:%s\"\n" "$QBT_WEB_USERNAME" "$QBT_WEB_PASSWORD" | curl -sS -K - -X POST http://localhost:8181/api/run-command -H "Content-Type: application/json" -d "{\"commands\": [\"recheck\", \"rem_unregistered\", \"tag_tracker_error\"], \"skip_qb_version_check\": true}"'
 ```
+
+qbit_manage's API requires a login. The command sends the pod's local web login
+(`QBT_WEB_USERNAME` and `QBT_WEB_PASSWORD`, from the `qbit-manage-web` 1Password
+item) with HTTP Basic from inside the pod, so the password is never typed or
+shown. The shell's built-in `printf` hands it to curl on stdin (`-K -`), so it
+never appears in a process's arguments either. A 401 means the stored login no
+longer matches those variables.
 
 A run started this way takes its commands from the request, not from
 `config.yml`, so the request has to set `skip_qb_version_check` itself. The call

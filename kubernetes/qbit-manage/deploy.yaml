@@ -20,7 +20,7 @@ spec:
 
       containers:
       - name: qbit-manage
-        image: ghcr.io/stuffanthings/qbit_manage:v4.15.0@sha256:f8db47d6533bac7c7f71d367545c5059d7228bcca188db1e059dbf4a693d8362
+        image: ghcr.io/stuffanthings/qbit_manage:v5.0.0@sha256:42eb8c7071f753192c7fbc55e398228fc803a25ca70f810d3fae0db3e8896c51
         ports:
         - containerPort: 8181
           name: web-api
@@ -28,6 +28,34 @@ spec:
         # Web API Configuration
         - name: QBT_WEB_SERVER
           value: 'true'
+        # qbit_manage listens on 127.0.0.1 unless it detects Docker, and its
+        # check does not recognise a containerd pod, so the Service could not
+        # reach it.
+        - name: QBT_HOST
+          value: 0.0.0.0
+        # Address people type, used for OpenID Connect redirects.
+        - name: QBT_PUBLIC_URL
+          value: https://qbit-manage.k.oneill.net
+        # Traefik connects from the pod network. Trusting it lets qbit_manage
+        # read the client from X-Forwarded-For, so its failed-login rate
+        # limit applies per client rather than to everyone behind Traefik.
+        # qbit_manage saves this in qbm_settings.yml, so removing it here
+        # does not clear it; also delete trusted_proxies from that file.
+        - name: QBT_TRUSTED_PROXIES
+          value: 10.244.0.0/16,fd03:19:74::/56
+        # Local web login. qbit_manage reads these only while no login is
+        # stored in qbm_settings.yml; replacing a stored login also needs
+        # QBT_WEB_PASSWORD_RESET=true for one start.
+        - name: QBT_WEB_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: qbit-manage
+              key: web-username
+        - name: QBT_WEB_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: qbit-manage
+              key: web-password
         # Configuration
         - name: QBT_CONFIG
           value: /config/config.yml
