@@ -1,0 +1,8 @@
+{{ ansible_managed | comment }}
+[Unit]
+Description=Write Proxmox snapshot times for the node_exporter textfile collector
+
+[Service]
+Type=oneshot
+# Runs as root, which pvesh needs to read the cluster configuration.
+ExecStart=/usr/local/libexec/pve_snapshots.py

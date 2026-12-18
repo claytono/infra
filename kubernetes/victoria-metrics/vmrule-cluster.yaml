@@ -210,6 +210,43 @@ spec:
           {{ $labels.instance }}'s macOS update metrics are more than two days
           old, so MacOSUpdatesPending may not fire for it; check
           /var/log/macos-updates-textfile.log
+    # The Proxmox hosts write when each guest snapshot was taken, since
+    # pve-exporter reports no snapshots. A snapshot keeps every block its
+    # guest changes afterwards, so a forgotten one keeps growing on its
+    # storage.
+    - alert: ProxmoxSnapshotOld
+      expr: time() - pve_snapshot_created_timestamp_seconds > 7 * 86400
+      labels:
+        realert: daily
+      annotations:
+        message: >-
+          Proxmox snapshot {{ $labels.snapshot }} of {{ $labels.guest }}
+          ({{ $labels.id }}) is more than a week old; delete it once it is no
+          longer needed with
+          pvesh delete /nodes/{{ $labels.node }}/{{ $labels.id }}/snapshot/{{ $labels.snapshot }}
+    # As with AptMetricsStale, node_exporter keeps serving the last file if
+    # the timer or its script fails, so alert when it is more than two hours
+    # old: an hour past the threshold below, which for: 1h holds before
+    # firing. The timer rewrites it every 15 minutes. The file is also missing
+    # if the script has never succeeded.
+    - alert: ProxmoxSnapshotMetricsStale
+      expr: >-
+        (
+          time() - max_over_time(
+            node_textfile_mtime_seconds{file="/var/lib/node_exporter/textfile_collector/pve_snapshots.prom"}[1h]
+          ) > 3600
+          and on (job, instance) min_over_time(up{job="node resources"}[1h]) == 1
+        )
+        or absent(node_textfile_mtime_seconds{file="/var/lib/node_exporter/textfile_collector/pve_snapshots.prom"})
+      for: 1h
+      labels:
+        realert: daily
+      annotations:
+        message: >-
+          {{ with $labels.instance }}{{ . }}'s Proxmox snapshot metrics are more
+          than two hours old{{ else }}No Proxmox host is reporting snapshot
+          metrics{{ end }}, so ProxmoxSnapshotOld may not fire; check
+          systemctl status pve-snapshots-textfile.service
     # hajnal's transcription and embedding services, probed through the
     # Tailscale egress Service. ICMPUnreachable matches only job="blackbox".
     - alert: AIServiceDown

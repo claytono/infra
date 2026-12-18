@@ -69,6 +69,27 @@
       when: "'IsHidden: 1' not in macos_ansible_hidden.stdout"
       changed_when: true
 
+# Early, so the textfile collector directory exists before the roles
+# below install timers that write to it.
+- name: Prometheus node exporter
+  hosts: all
+  tags: prom
+  roles:
+    - role: node_exporter
+      when: "node_exporter_enabled | default(false)"
+    - role: ext4_metrics
+      when: "node_exporter_enabled | default(false) and ansible_facts.system == 'Linux'"
+
+  tasks:
+    - name: Create textfile collector directory
+      ansible.builtin.file:
+        path: /var/lib/node_exporter/textfile_collector
+        state: directory
+        mode: "0755"
+        owner: node_exporter
+        group: node_exporter
+      when: "node_exporter_enabled | default(false)"
+
 - name: Proxmox configuration
   hosts: proxmox
   roles:
@@ -354,25 +375,6 @@
 
 - name: Kubernetes
   ansible.builtin.import_playbook: kubernetes.yaml
-
-- name: Prometheus node exporter
-  hosts: all
-  tags: prom
-  roles:
-    - role: node_exporter
-      when: "node_exporter_enabled | default(false)"
-    - role: ext4_metrics
-      when: "node_exporter_enabled | default(false) and ansible_facts.system == 'Linux'"
-
-  tasks:
-    - name: Create textfile collector directory
-      ansible.builtin.file:
-        path: /var/lib/node_exporter/textfile_collector
-        state: directory
-        mode: "0755"
-        owner: node_exporter
-        group: node_exporter
-      when: "node_exporter_enabled | default(false)"
 
 # Proxmox hosts are updated by hand: Proxmox requires apt full-upgrade,
 # which unattended-upgrades doesn't do, and whenever Debian has a newer
