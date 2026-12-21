@@ -41,8 +41,6 @@ resources:
 - helm/templates/argocd-configs/argocd-secret.yaml
 - helm/templates/argocd-configs/argocd-ssh-known-hosts-cm.yaml
 - helm/templates/argocd-configs/argocd-tls-certs-cm.yaml
-- helm/templates/argocd-notifications/clusterrole.yaml
-- helm/templates/argocd-notifications/clusterrolebinding.yaml
 - helm/templates/argocd-notifications/deployment.yaml
 - helm/templates/argocd-notifications/role.yaml
 - helm/templates/argocd-notifications/rolebinding.yaml
