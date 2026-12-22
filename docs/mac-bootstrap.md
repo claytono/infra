@@ -100,14 +100,43 @@ restart it and check that the AI service probes pass:
 kubectl delete pod -n tailscale -l tailscale.com/parent-resource=hajnal-ai
 ```
 
-## Installing macOS updates by hand
+## 7. Volume owner for updates
 
-macOS installs updates itself when it can, but on Apple silicon an OS update
-needs a volume owner's password, which a Mac with nobody logged in may never
-get. `MacOSUpdatesPending` fires after 10 days. Install over SSH; the password
-is typed without echo and never stored, and with nobody logged in `-R` restarts
-the Mac on its own:
+On Apple silicon, installing a macOS update needs a volume owner's password.
+Only `coneill` is one after Setup Assistant, so the `ansible` user gets a
+password and a secure token, which makes it a volume owner too. Its password is
+the `hajnal-ansible` item in 1Password's `infra` vault, which a reinstalled Mac
+reuses. If `op read` fails, nothing is changed.
 
 ```bash
-read -rs pw && printf '%s\n' "$pw" | sudo softwareupdate -i -a -R --user coneill --stdinpass; unset pw
+op read 'op://infra/hajnal-ansible/password' |
+  ssh hajnal 'pw=$(cat); [ -n "$pw" ] || exit 1; sudo -n dscl . -passwd /Users/ansible "$pw"'
 ```
+
+Then, logged in to the Mac, grant the token. It asks for `coneill`'s password,
+then `ansible`'s:
+
+```bash
+sudo sysadminctl -secureTokenOn ansible -password - -adminUser coneill -adminPassword -
+```
+
+Check that `ansible`'s token is enabled and that there are two volume owners:
+
+```bash
+ssh hajnal 'sysadminctl -secureTokenStatus ansible; sudo -n diskutil apfs listUsers / | grep -c "Volume Owner: Yes"'
+```
+
+## Installing macOS updates
+
+macOS downloads updates itself, but it can't install one without a volume
+owner's password. `MacOSUpdatesPending` fires after 10 days. The host-reboot
+skill installs them with the `ansible` user's password from 1Password; by hand,
+it is:
+
+```bash
+op read 'op://infra/hajnal-ansible/password' |
+  ssh hajnal 'sudo -n softwareupdate -i -a -R --user ansible --stdinpass'
+```
+
+Without the password, `softwareupdate` downloads and prepares the update, then
+fails to restart the Mac.
