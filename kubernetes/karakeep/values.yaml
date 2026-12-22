@@ -63,7 +63,7 @@ controllers:
           CRAWLER_NUM_WORKERS: '3'
           CRAWLER_JOB_TIMEOUT_SEC: '120'
           INFERENCE_CONTEXT_LENGTH: '16384'
-          # Claude Opus 5.5 always thinks, and thinking counts against the
+          # Claude Opus 5.6 always thinks, and thinking counts against the
           # output limit and the job time, so both get more room than the
           # answer alone needs.
           INFERENCE_MAX_OUTPUT_TOKENS: '16000'
@@ -75,8 +75,8 @@ controllers:
           # (json_schema, strict) is the only response_format that endpoint
           # accepts.
           OPENAI_BASE_URL: https://api.anthropic.com/v1/
-          INFERENCE_TEXT_MODEL: claude-opus-5-5
-          INFERENCE_IMAGE_MODEL: claude-opus-5-5
+          INFERENCE_TEXT_MODEL: claude-opus-5-6
+          INFERENCE_IMAGE_MODEL: claude-opus-5-6
           INFERENCE_USE_MAX_COMPLETION_TOKENS: 'true'
           OLLAMA_BASE_URL: http://ollama.ollama.svc.cluster.local:11434
           EMBEDDING_OPENAI_BASE_URL: http://ollama.ollama.svc.cluster.local:11434/v1

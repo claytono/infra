@@ -255,7 +255,7 @@ spec:
           - name: INFERENCE_ENABLE_AUTO_SUMMARIZATION
             value: "true"
           - name: INFERENCE_IMAGE_MODEL
-            value: claude-opus-5-5
+            value: claude-opus-5-6
           - name: INFERENCE_JOB_TIMEOUT_SEC
             value: "120"
           - name: INFERENCE_MAX_OUTPUT_TOKENS
@@ -263,7 +263,7 @@ spec:
           - name: INFERENCE_NUM_WORKERS
             value: "3"
           - name: INFERENCE_TEXT_MODEL
-            value: claude-opus-5-5
+            value: claude-opus-5-6
           - name: INFERENCE_USE_MAX_COMPLETION_TOKENS
             value: "true"
           - name: MEILI_ADDR
