@@ -11,7 +11,7 @@ metadata:
     app.kubernetes.io/component: "server"
     app.kubernetes.io/managed-by: "Helm"
     app.kubernetes.io/part-of: "authentik"
-    app.kubernetes.io/version: "2026.8.6"
+    app.kubernetes.io/version: "2026.11.0"
 spec:
   replicas: 2
   revisionHistoryLimit: 3
@@ -28,15 +28,15 @@ spec:
         app.kubernetes.io/component: "server"
         app.kubernetes.io/managed-by: "Helm"
         app.kubernetes.io/part-of: "authentik"
-        app.kubernetes.io/version: "2026.8.6"
+        app.kubernetes.io/version: "2026.11.0"
       annotations:
-        checksum/secret: 0b85a205e4572b6b2fd8f83e348a7bc7e86a1eb5043bf0c11c06ddcd4b888942
+        checksum/secret: 0dd70ce8417f86d012924786c82f8b7aba6af7d923c97755ca9ede4372047966
         reloader.stakater.com/auto: "true"
     spec:
       terminationGracePeriodSeconds: 30
       containers:
         - name: server
-          image: ghcr.io/goauthentik/server:2026.8.6
+          image: ghcr.io/goauthentik/server:2026.11.0
           imagePullPolicy: IfNotPresent
           args:
             - server
