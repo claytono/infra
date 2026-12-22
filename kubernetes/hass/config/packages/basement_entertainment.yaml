@@ -19,6 +19,65 @@ sensor:
   - SINK1
   scan_interval: 00:01
 
+rest_command:
+  # Makes the VRRoom tell the source on its routed input that the display
+  # was unplugged and replugged, so the source sets up the link to the TV
+  # again.
+  vrroom_hotplug:
+    url: http://vrroom-37.oneill.net/cmd?hotplug=
+    timeout: 5
+
+script:
+  # The TV sometimes shows No Signal while the PC and VRRoom report a
+  # healthy 4K120 FRL5 link, and nothing they report tells a failed link
+  # from a good one. A VRRoom hotplug fixes it, so the Windows PC switch
+  # starts this script on every start, and it sends a hotplug once the PC's
+  # video reaches the VRRoom.
+  vrroom_hotplug_after_pc_start:
+    alias: VRRoom hotplug after Windows PC start
+    mode: restart
+    sequence:
+    # Refresh the VRRoom sensor every 2 seconds while waiting, since it
+    # normally polls once a minute.
+    - repeat:
+        sequence:
+        - service: homeassistant.update_entity
+          target:
+            entity_id: sensor.hdfury_vrroom_status
+        - delay:
+            seconds: 2
+        until:
+        - condition: template
+          value_template: >-
+            {{ 'no signal' not in (state_attr('sensor.hdfury_vrroom_status', 'RX0') or 'no signal')
+                or repeat.index >= 45 }}
+    - condition: template
+      value_template: >-
+        {{ 'no signal' not in (state_attr('sensor.hdfury_vrroom_status', 'RX0') or 'no signal') }}
+    - delay:
+        seconds: 5
+    # Skip the hotplug if the user changed activities during the wait.
+    - condition: template
+      value_template: >-
+        {{ is_state_attr('remote.harmony_hub', 'current_activity', 'Watch PC') and
+            state_attr('remote.harmony_hub', 'activity_starting') is none }}
+    - service: rest_command.vrroom_hotplug
+      response_variable: hotplug
+      continue_on_error: true
+    # rest_command returns HTTP errors as a normal response, so check the
+    # status before recording the hotplug as sent.
+    - service: logbook.log
+      data:
+        name: HDFury VRRoom
+        entity_id: sensor.hdfury_vrroom_status
+        message: >-
+          {% set status = hotplug.status if hotplug is defined else none %}
+          {% if status is number and 200 <= status < 300 %}
+          sent a hotplug after the Windows PC started
+          {% else %}
+          failed to send a hotplug after the Windows PC started (status: {{ status }})
+          {% endif %}
+
 template:
 
 # Harmony Hub activity switches
@@ -89,6 +148,13 @@ template:
     unique_id: windows_pc
     state: "{{ is_state_attr('remote.harmony_hub', 'current_activity', 'Watch PC') }}"
     turn_on:
+    # A turn_on while Watch PC is already running (such as a repeated
+    # voice command) must not hotplug, since that knocks a running game
+    # out of fullscreen.
+    - variables:
+        pc_already_on: >-
+          {{ is_state_attr('remote.harmony_hub', 'current_activity', 'Watch PC') and
+              state_attr('remote.harmony_hub', 'activity_starting') is none }}
     - service: remote.turn_on
       data:
         entity_id: remote.harmony_hub
@@ -112,7 +178,17 @@ template:
     - service: button.press
       target:
         entity_id: button.wake_on_lan_szamar
+    - condition: template
+      value_template: '{{ not pc_already_on }}'
+    # Started without waiting, so this action ends here and a quick off/on
+    # retry of the switch is not rejected while the hotplug script waits.
+    - service: script.turn_on
+      target:
+        entity_id: script.vrroom_hotplug_after_pc_start
     turn_off:
+    - service: script.turn_off
+      target:
+        entity_id: script.vrroom_hotplug_after_pc_start
     - service: remote.turn_off
       data:
         entity_id: remote.harmony_hub
