@@ -4,6 +4,9 @@ kind: Kustomization
 
 namespace: readest-hardcover-sync
 
+components:
+- ../components/authentik
+
 resources:
 - namespace.yaml
 - deploy.yaml
