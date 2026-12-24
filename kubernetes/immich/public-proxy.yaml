@@ -28,7 +28,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: immich-public-proxy
-        image: docker.io/alangrainger/immich-public-proxy:4.2.0@sha256:ebf84972652c4cf5a7ef7d2359db35ddca46a5cf17714975abf5a8674b05935d
+        image: docker.io/alangrainger/immich-public-proxy:4.2.0@sha256:07aa43bd107a046b35b6c6d2b6918329c2425446068ebda2169ebb8b7e381225
         env:
         - name: IMMICH_URL
           value: http://immich-server:2283
