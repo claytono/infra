@@ -239,17 +239,17 @@ spec:
           - name: EMBEDDING_CONTEXT_LENGTH
             value: "6000"
           - name: EMBEDDING_DIMENSIONS
-            value: "1024"
+            value: "768"
           - name: EMBEDDING_ENABLE_AUTO_INDEXING
             value: "true"
           - name: EMBEDDING_OPENAI_API_KEY
-            value: ollama
+            value: unused
           - name: EMBEDDING_OPENAI_BASE_URL
-            value: http://ollama.ollama.svc.cluster.local:11434/v1
+            value: http://hajnal-ai.tailscale.svc.cluster.local:11234/v1
           - name: EMBEDDING_TEXT_MODEL
-            value: snowflake-arctic-embed2:mine
+            value: embeddinggemma-2-8bit
           - name: EMBEDDING_TEXT_MODEL_DIMENSION_OVERRIDE
-            value: "1024"
+            value: "768"
           - name: INFERENCE_CONTEXT_LENGTH
             value: "16384"
           - name: INFERENCE_ENABLE_AUTO_SUMMARIZATION
@@ -276,8 +276,6 @@ spec:
             value: Authentik
           - name: OAUTH_WELLKNOWN_URL
             value: https://auth.k.oneill.net/application/o/karakeep/.well-known/openid-configuration
-          - name: OLLAMA_BASE_URL
-            value: http://ollama.ollama.svc.cluster.local:11434
           - name: OPENAI_BASE_URL
             value: https://api.anthropic.com/v1/
           - name: SEARCH_NUM_WORKERS

@@ -78,12 +78,25 @@ controllers:
           INFERENCE_TEXT_MODEL: claude-opus-5-6
           INFERENCE_IMAGE_MODEL: claude-opus-5-6
           INFERENCE_USE_MAX_COMPLETION_TOKENS: 'true'
-          OLLAMA_BASE_URL: http://ollama.ollama.svc.cluster.local:11434
-          EMBEDDING_OPENAI_BASE_URL: http://ollama.ollama.svc.cluster.local:11434/v1
-          EMBEDDING_OPENAI_API_KEY: ollama
-          EMBEDDING_TEXT_MODEL: snowflake-arctic-embed2:mine
-          EMBEDDING_DIMENSIONS: '1024'
-          EMBEDDING_TEXT_MODEL_DIMENSION_OVERRIDE: '1024'
+          EMBEDDING_OPENAI_BASE_URL: http://hajnal-ai.tailscale.svc.cluster.local:11234/v1
+          # mlx-serve needs no key. Without this, Karakeep sends OPENAI_API_KEY
+          # (the Anthropic key) to the embedding endpoint.
+          EMBEDDING_OPENAI_API_KEY: unused
+          # EmbeddingGemma scores nearly every bookmark above Karakeep's
+          # hard-coded 0.6 search and 0.75 similar-bookmark cutoffs. The
+          # vector index's embedder rescales scores to fix that. It lives
+          # in Meilisearch, not here: it survives a change of dimensions,
+          # so re-tune or remove it when the model changes, and it is lost
+          # only if the index is recreated. A raw score of mean + 0.25
+          # sigma passes the search cutoff. Set from the karakeep pod with:
+          #   curl -X PATCH -H "Authorization: Bearer $MEILI_MASTER_KEY" \
+          #     -H 'Content-Type: application/json' \
+          #     "$MEILI_ADDR/indexes/bookmarks_vectors/settings/embedders" \
+          #     -d '{"default": {"source": "userProvided", "dimensions": 768,
+          #       "distribution": {"mean": 0.805, "sigma": 0.1}}}'
+          EMBEDDING_TEXT_MODEL: embeddinggemma-2-8bit
+          EMBEDDING_DIMENSIONS: '768'
+          EMBEDDING_TEXT_MODEL_DIMENSION_OVERRIDE: '768'
           EMBEDDING_CONTEXT_LENGTH: '6000'
           EMBEDDING_ENABLE_AUTO_INDEXING: 'true'
           SEARCH_NUM_WORKERS: '3'
