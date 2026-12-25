@@ -1,0 +1,54 @@
+---
+# Numeric copies of the Carrier thermostat's text states. The InfluxDB export
+# stores only numbers, so text such as "active_heat" never reaches
+# VictoriaMetrics. The Thermostat dashboard in Grafana maps the numbers back
+# to names; change both together.
+#
+# Home Assistant exports a sensor only when it changes, and the dashboard looks
+# back a few hours. The resend attribute flips every hour so a steady value
+# keeps being exported. It must not contain digits, which would be exported
+# as a number.
+template:
+
+- sensor:
+  # 0 idle, 1 active_heat, 2 prep_heat, 3 pending_heat,
+  # 4 active_cool, 5 prep_cool, 6 pending_cool
+  - name: Thermostat Activity Code
+    unique_id: thermostat_activity_code
+    state: >-
+      {{ ['idle', 'active_heat', 'prep_heat', 'pending_heat', 'active_cool', 'prep_cool', 'pending_cool']
+      .index(states('sensor.system_1_zone_1_conditioning')) }}
+    availability: >-
+      {{ states('sensor.system_1_zone_1_conditioning') in
+      ['idle', 'active_heat', 'prep_heat', 'pending_heat', 'active_cool', 'prep_cool', 'pending_cool'] }}
+    attributes:
+      resend: "{{ 'even' if now().hour is even else 'odd' }}"
+
+  # The climate entity keeps its set points in different attributes depending
+  # on the mode: target_temp_low and target_temp_high in Auto (heat_cool), and
+  # temperature in Heat or Cool. 0 means the mode does not use that set point.
+  - name: Thermostat Heat Set Point
+    unique_id: thermostat_heat_set_point
+    unit_of_measurement: °F
+    state: >-
+      {% set c = 'climate.system_1_zone_1' %}
+      {{ {'heat_cool': state_attr(c, 'target_temp_low'), 'heat': state_attr(c, 'temperature')}.get(states(c), 0) }}
+    availability: >-
+      {% set c = 'climate.system_1_zone_1' %}
+      {{ states(c) in ['off', 'fan_only'] or is_number(state_attr(c, 'temperature'))
+      or is_number(state_attr(c, 'target_temp_low')) }}
+    attributes:
+      resend: "{{ 'even' if now().hour is even else 'odd' }}"
+
+  - name: Thermostat Cool Set Point
+    unique_id: thermostat_cool_set_point
+    unit_of_measurement: °F
+    state: >-
+      {% set c = 'climate.system_1_zone_1' %}
+      {{ {'heat_cool': state_attr(c, 'target_temp_high'), 'cool': state_attr(c, 'temperature')}.get(states(c), 0) }}
+    availability: >-
+      {% set c = 'climate.system_1_zone_1' %}
+      {{ states(c) in ['off', 'fan_only'] or is_number(state_attr(c, 'temperature'))
+      or is_number(state_attr(c, 'target_temp_high')) }}
+    attributes:
+      resend: "{{ 'even' if now().hour is even else 'odd' }}"
