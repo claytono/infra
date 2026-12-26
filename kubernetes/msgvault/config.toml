@@ -27,14 +27,23 @@ enabled = true
 enabled = true
 
 [vector.embeddings]
-endpoint = "http://ollama.ollama.svc.cluster.local:11434/v1"
-model = "snowflake-arctic-embed2:mine"
-dimension = 1024
-query_prefix = "query: "
-# Ollama silently truncates past its 8192-token context; ~24k chars
-# keeps each chunk under ~6k tokens.
-max_input_chars = 24000
-batch_size = 32
+endpoint = "http://hajnal-ai.tailscale.svc.cluster.local:11234/v1"
+model = "embeddinggemma-2-8bit"
+dimension = 768
+# EmbeddingGemma's retrieval prompts; the trailing spaces matter.
+document_prefix = "title: none | text: "
+query_prefix = "task: search result | query: "
+# mlx-serve rejects input over 8192 tokens. Chunks of 6000 characters
+# stay under it for text up to about 1.36 tokens per character, which
+# covers ordinary text in any language but not text the tokenizer splits
+# into bytes, such as mis-decoded mail.
+max_input_chars = 6000
+# mlx-serve works on one request at a time and pads every input in a
+# request to the longest one, so large batches waste work on mail of
+# mixed lengths and make other clients wait. msgvault drops a rejected
+# message only when another message in its batch embeds; with one
+# message per batch it retries the message and stops the run instead.
+batch_size = 2
 timeout = "120s"
 
 [vector.embed.schedule]
