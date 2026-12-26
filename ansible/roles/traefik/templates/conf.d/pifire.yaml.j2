@@ -5,9 +5,34 @@ http:
       rule: "Host(`{{ pifire_hostname }}`)"
       entryPoints:
         - websecure
+      middlewares:
+        - pifire-allowed-sources
       service: pifire
       tls:
         certResolver: letsencrypt
+
+    pifire-redirect:
+      rule: "Host(`{{ pifire_redirect_hostname }}`)"
+      entryPoints:
+        - websecure
+      middlewares:
+        - pifire-redirect
+      service: noop@internal
+      tls:
+        certResolver: letsencrypt
+
+  middlewares:
+    pifire-allowed-sources:
+      ipAllowList:
+        sourceRange:
+{% for range in pifire_allowed_source_ranges %}
+          - "{{ range }}"
+{% endfor %}
+
+    pifire-redirect:
+      redirectRegex:
+        regex: "^https://[^/]+(.*)"
+        replacement: "https://{{ pifire_hostname }}${1}"
 
   services:
     pifire:

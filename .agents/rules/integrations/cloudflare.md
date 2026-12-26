@@ -18,6 +18,7 @@ Zone and record definitions:
 - `opentofu/modules/dns/oneill.tf` — oneill.net zone, records, redirect rules
 - `opentofu/locals.tf` — infrastructure host definitions (shared with UniFi
   DHCP)
+- `opentofu/pifire.tf` — smoker.oneill.net, from the Pi's Tailscale addresses
 
 Scoped API tokens for services are minted by OpenTofu and stored in 1Password:
 

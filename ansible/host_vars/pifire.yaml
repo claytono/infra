@@ -12,8 +12,29 @@ traefik_config_files:
 traefik_conflicting_services:
   - nginx.service
 traefik_network_mode: host
-pifire_hostname: pifire.oneill.net
+# PiFire has no login, and anyone who can reach it can control the grill or
+# run commands through its update page. It is served only to tailnet
+# addresses, under a name that resolves to the Pi's tailnet address. The
+# host's usual name just redirects there.
+pifire_hostname: smoker.oneill.net
+pifire_redirect_hostname: pifire.oneill.net
+pifire_allowed_source_ranges:
+  - 100.64.0.0/10
+  - fd7a:115c:a1e0::/48
 pifire_backend_url: http://127.0.0.1:8000
+
+# Inbound traffic is dropped except these and Tailscale, so gunicorn (8000),
+# supervisor's web UI (9001) and anything PiFire opens later stay off the
+# LAN. SSH has to stay open on the LAN in case Tailscale breaks: the Pi is
+# inside the smoker.
+enable_ufw: true
+ufw_allowed_tcp_ports:
+  - 22 # SSH
+  - 80 # Traefik: redirects to HTTPS
+  - 443 # Traefik: redirects pifire.oneill.net to the tailnet name
+  - 9100 # node_exporter, scraped by the cluster
+ufw_allowed_udp_ports:
+  - 41641 # Tailscale direct connections
 
 interfaces_ether_interfaces:
   - device: wlan0

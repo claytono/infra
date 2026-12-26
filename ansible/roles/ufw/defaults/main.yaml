@@ -4,3 +4,6 @@
 # before UFW's rules run.
 ufw_allowed_tcp_ports:
   - 22
+
+# Inbound UDP ports open on every address.
+ufw_allowed_udp_ports: []
