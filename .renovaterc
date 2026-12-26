@@ -667,7 +667,7 @@
     },
     {
       "description": "ESPHome: One month behind latest (auto-managed)",
-      "allowedVersions": "/^2026\\.10\\./",
+      "allowedVersions": "/^2026\\.11\\./",
       "matchDatasources": [
         "pypi"
       ],
@@ -707,7 +707,7 @@
     },
     {
       "description": "Kubernetes: one minor at a time, capped one behind upstream (auto-managed)",
-      "allowedVersions": "/^1\\.36$/",
+      "allowedVersions": "/^1\\.37$/",
       "matchDatasources": [
         "github-tags"
       ],
