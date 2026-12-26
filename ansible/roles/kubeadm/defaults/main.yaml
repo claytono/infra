@@ -53,6 +53,11 @@ kubeadm_progress_annotation: oneill.net/kubeadm-upgrade-in-progress
 # Where the control plane upgrade keeps kubeadm's plan and dry-run output.
 kubeadm_upgrade_log_dir: /var/log/kubeadm-upgrade
 
+# How old kubeadm's etcd and manifest backups can get before the control plane
+# upgrade removes them, just before its apply adds one more. Uses the find
+# module's age format, such as 90d.
+kubeadm_backups_max_age: 90d
+
 # Each node's unfinished pods must be Ready before its upgrade starts. Set this
 # to upgrade anyway; pods that were not Ready beforehand are then left out of
 # the readiness wait afterwards.
