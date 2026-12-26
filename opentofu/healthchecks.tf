@@ -75,6 +75,18 @@ resource "healthchecksio_check" "channel_audit" {
   channels = [data.healthchecksio_channel.selfhosted_email.id]
 }
 
+# mbsync - daily one-way Fastmail-to-Maildir backup mirror
+resource "healthchecksio_check" "mbsync" {
+  provider = healthchecksio.selfhosted
+
+  name     = "mbsync"
+  desc     = "Daily Fastmail-to-Maildir mirror via mbsync"
+  tags     = ["backup", "kubernetes", "mbsync"]
+  timeout  = 129600 # 36 hours — alert only after ~1.5 days with no successful run
+  grace    = 3600   # 1 hour
+  channels = [data.healthchecksio_channel.selfhosted_email.id]
+}
+
 # Got Your Back - full weekly Gmail backup
 resource "healthchecksio_check" "gyb_full" {
   provider = healthchecksio.selfhosted

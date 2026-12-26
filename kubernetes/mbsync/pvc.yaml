@@ -1,0 +1,18 @@
+---
+kind: PersistentVolumeClaim
+apiVersion: v1
+
+metadata:
+  name: mbsync-data
+
+# No storageClassName: uses the default class (nfs-csi), which provisions on
+# fs2:/volume1/k8s-pv/<namespace>-<name> and so is automatically swept off-site
+# by the Hetzner Restic job's /source/k8s-pv mount. No iSCSI, no Velero.
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      # Headroom over the ~30-50Gi uncompressed Maildir. NFS is thin, so this
+      # is a nominal claim, not a reservation.
+      storage: 100Gi

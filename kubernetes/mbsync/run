@@ -1,0 +1,71 @@
+#!/bin/bash -xve
+
+# One-way mirror of Fastmail into a local Maildir, using mbsync (isync). This
+# container only ever READS from Fastmail: the channel below sets Sync Pull
+# (far->near only) plus Expunge None, Remove None, Create Near and ExpungeSolo
+# Near, so no message or folder on Fastmail is ever modified or deleted. Remote
+# expunges are mirrored locally (Sync Pull includes Gone; ExpungeSolo Near then
+# drops locally only messages that no longer exist on Fastmail); Restic's
+# snapshot history is what preserves older/deleted mail.
+#
+# Config semantics verified against https://isync.sourceforge.io/mbsync.html.
+
+apt-get update
+apt-get install -y --no-install-recommends isync ca-certificates curl
+
+MAILDIR=/data/maildir
+mkdir -p "$MAILDIR"
+
+# Generate the mbsync config. The password is NOT written here: mbsync reads it
+# at run time via PassCmd from the mounted secret file, so it never lands in
+# this file or in the shell trace. The username is not secret.
+cat >/tmp/mbsyncrc <<EOF
+IMAPStore fastmail-remote
+Host imap.fastmail.com
+Port 993
+TLSType IMAPS
+User $(cat /secrets/IMAP_USER)
+PassCmd "cat /secrets/IMAP_PASSWORD"
+
+MaildirStore fastmail-local
+Path ${MAILDIR}/
+Inbox ${MAILDIR}/INBOX
+SubFolders Verbatim
+
+Channel fastmail-mirror
+Far :fastmail-remote:
+Near :fastmail-local:
+# "*" crosses the hierarchy so nested folders come along. INBOX is captured via
+# the MaildirStore Inbox directive above (its near side lives under Path), so it
+# needs no explicit Patterns entry.
+Patterns *
+# Pull far->near only (never writes to Fastmail). Full is the default op set
+# (New Upgrade Gone Flags); Old is added so a message whose fetch failed once is
+# retried on later runs instead of being left out of the backup permanently.
+Sync Pull Full Old
+Create Near
+Remove None
+Expunge None
+ExpungeSolo Near
+CopyArrivalDate yes
+# Persist sync state inside each Maildir, which lives on the PVC, so each run
+# resumes instead of re-propagating the whole archive. Without this, mbsync
+# keeps state in the pod's ephemeral HOME and loses it every run, re-adding all
+# ~508k messages as duplicates.
+SyncState *
+EOF
+
+# concurrencyPolicy: Forbid already prevents overlapping Jobs; the lock is
+# belt-and-suspenders in case a run is triggered by hand during the long seed.
+flock --verbose --wait 50400 /data/lock \
+	mbsync -c /tmp/mbsyncrc "$@" fastmail-mirror
+
+# Liveness ping, scheduled runs only. A run invoked with arguments (e.g. the
+# manual "run -l" diagnostic) lists without syncing, so it must not reset the
+# Healthchecks timer; scheduled runs pass no arguments. Inert unless a check
+# named by CHECK_NAME exists; tolerant so a missing check never fails an
+# otherwise-good sync. Disable xtrace first so the ping key is never logged.
+set +x
+if [ "$#" -eq 0 ] && [ -n "${HEALTHCHECK_PING_KEY:-}" ] && [ -n "${CHECK_NAME:-}" ]; then
+	curl -fsS -m 10 --retry 5 "https://hc.k.oneill.net/ping/${HEALTHCHECK_PING_KEY}/${CHECK_NAME}" || true
+fi
