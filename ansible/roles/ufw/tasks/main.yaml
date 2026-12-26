@@ -13,6 +13,13 @@
     proto: tcp
   loop: "{{ ufw_allowed_tcp_ports }}"
 
+- name: Allow inbound UDP ports
+  community.general.ufw:
+    rule: allow
+    port: "{{ item | string }}"
+    proto: udp
+  loop: "{{ ufw_allowed_udp_ports }}"
+
 - name: Set default policies
   community.general.ufw:
     default: "{{ item.policy }}"

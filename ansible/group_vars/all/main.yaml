@@ -3,7 +3,7 @@ timezone: America/New_York
 system_locale: en_US.UTF-8
 
 # Hosts that set this run the ufw role: inbound traffic is dropped except
-# ufw_allowed_tcp_ports and Tailscale.
+# ufw_allowed_tcp_ports, ufw_allowed_udp_ports and Tailscale.
 enable_ufw: false
 
 # The layereight.wifi role's rfkill task unblocks only the radios present when

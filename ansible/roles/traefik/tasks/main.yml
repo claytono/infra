@@ -3,10 +3,13 @@
   ansible.builtin.service_facts:
   when: traefik_conflicting_services | default([]) | length > 0
 
-- name: Stop services that conflict with Traefik
+# Masked, not just disabled, so a package upgrade or reinstall, or a script
+# that runs "service nginx restart", can't start one again.
+- name: Stop and mask services that conflict with Traefik
   ansible.builtin.systemd:
     name: "{{ item }}"
     enabled: false
+    masked: true
     state: stopped
   loop: "{{ traefik_conflicting_services | default([]) }}"
   when: item in ansible_facts.services
