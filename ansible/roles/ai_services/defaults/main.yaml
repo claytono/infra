@@ -1,5 +1,5 @@
 ---
-# CrispASR serves Cohere Transcribe 2 for MinusPod and Storyteller;
+# CrispASR serves Cohere Transcribe 2 for MinusPod, BookBridge and Felix;
 # mlx-serve serves EmbeddingGemma 2 for Karakeep, memex and msgvault. Both
 # run as LaunchDaemons bound to the Mac's Tailscale address.
 ai_services_user: coneill
