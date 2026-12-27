@@ -1,0 +1,63 @@
+---
+apiVersion: batch/v1
+kind: CronJob
+
+metadata:
+  name: mbsync
+
+spec:
+  # Hourly incremental mirror of Fastmail into the Maildir. mbsync persists its
+  # sync state on the PVC (SyncState * in the run script), so each run pulls
+  # only new or changed mail. It re-enumerates all folders every run (no
+  # QRESYNC), but that scan is only tens of seconds for the ~508k-message
+  # archive; unchanged mail is never re-downloaded. The schedule is pinned to
+  # America/New_York so the 17:00 run lands just before the 18:00
+  # Restic->Hetzner sweep, keeping the off-site copy current. A fresh deploy
+  # onto an empty PVC self-seeds on the first run (~23Gi, ~30 min, read-only).
+  schedule: 0 * * * *
+  timeZone: America/New_York
+  suspend: false
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      # Allow a couple of retries for a transient apt/network failure; past
+      # that, leave the day's run for the next schedule (the healthcheck alerts).
+      backoffLimit: 2
+      template:
+        spec:
+          containers:
+          - name: mbsync
+            image: debian:stable-slim@sha256:09afc6087a444deec19abd798c3329eb75ced50e45e37455e4fe638ef4bc84db
+            command: [/usr/local/bin/run]
+            imagePullPolicy: IfNotPresent
+            env:
+            - name: HEALTHCHECK_PING_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: healthchecks
+                  key: HEALTHCHECK_PING_KEY
+            - name: CHECK_NAME
+              value: mbsync
+            volumeMounts:
+            - name: run-script
+              mountPath: /usr/local/bin/run
+              subPath: run
+            - name: secrets
+              mountPath: /secrets
+              readOnly: true
+            - name: mbsync-data
+              mountPath: /data
+          volumes:
+          - name: run-script
+            configMap:
+              name: run-script
+              defaultMode: 0755
+          - name: secrets
+            secret:
+              secretName: fastmail-mirror
+          - name: mbsync-data
+            persistentVolumeClaim:
+              claimName: mbsync-data
+          restartPolicy: OnFailure
