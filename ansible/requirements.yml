@@ -1,14 +1,19 @@
 ---
 roles:
-  - name: githubixx.containerd
+  - src: https://github.com/githubixx/ansible-role-containerd
+    name: githubixx.containerd
     version: "0.19.1+2.4.2"
-  - name: githubixx.runc
+  - src: https://github.com/githubixx/ansible-role-runc
+    name: githubixx.runc
     version: "0.9.0+1.5.2"
-  - src: anxs.generic-users
+  - src: https://github.com/anxs/generic-users
+    name: anxs.generic-users
     version: v1.2.0
-  - name: oefenweb.postfix
+  - src: https://github.com/Oefenweb/ansible-postfix
+    name: oefenweb.postfix
     version: "v3.8.4"
-  - src: michaelrigart.interfaces
+  - src: https://github.com/MichaelRigart/ansible-role-interfaces
+    name: michaelrigart.interfaces
     version: "v1.18.0"
   - src: https://github.com/layereight/ansible-wifi
     name: layereight.wifi
@@ -16,16 +21,17 @@ roles:
   - src: https://github.com/ntd/ansible-role-nut
     name: ntd.nut
     version: "1.7.2"
-  - src: geerlingguy.docker
+  - src: https://github.com/geerlingguy/ansible-role-docker
+    name: geerlingguy.docker
     version: "8.0.1"
-  - src: boutetnico.fail2ban
+  - src: https://github.com/boutetnico/ansible-role-fail2ban
+    name: boutetnico.fail2ban
     version: "3.0.0"
 
 collections:
   - name: https://github.com/artis3n/ansible-collection-tailscale.git
     type: git
     version: v1.2.1
-  - name: community.proxmox
-    source: https://github.com/ansible-collections/community.proxmox.git
+  - name: https://github.com/ansible-collections/community.proxmox.git
     type: git
     version: "2.1.0"
