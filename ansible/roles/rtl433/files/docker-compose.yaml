@@ -16,6 +16,14 @@ services:
     command:
       - "-f"
       - "915MHz"
+      # At 915 MHz rtl_433 defaults to the minmax FSK detector, which decodes
+      # these Fine Offset sensors (rain, soil, temp) poorly; classic is far
+      # more reliable for them. 2048k widens capture toward the sub-915 MHz
+      # utility meters.
+      - "-s"
+      - "2048k"
+      - "-Y"
+      - "classic"
       - "-g"
       - "0"
       - "-C"
