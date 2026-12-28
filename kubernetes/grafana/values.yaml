@@ -68,7 +68,7 @@ env:
 
 # VictoriaMetrics' own data source plugin, installed at startup
 plugins:
-- victoriametrics-metrics-datasource@1.0.1
+- victoriametrics-metrics-datasource@1.0.3
 
 # Converts the UI-created data source in place: name and uid must match it
 datasources:
