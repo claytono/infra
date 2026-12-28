@@ -40,11 +40,12 @@
   notify: "Restart kubelet"
 
 - name: "Add Kubernetes APT key"
-  ansible.builtin.copy:
-    # Copy from role's files directory to remote host
-    src: "kubernetes-apt-keyring.gpg"
-    dest: "/etc/apt/trusted.gpg.d/kubernetes-apt-keyring.gpg"
+  ansible.builtin.get_url:
+    url: "https://pkgs.k8s.io/core:/stable:/v{{ kubernetes_short_version }}/deb/Release.key"
+    dest: "/etc/apt/keyrings/kubernetes.asc"
     mode: "0644"
+    force: true
+  register: kubeadm_apt_key
 
 - name: "Remove old unversioned Kubernetes sources file"
   ansible.builtin.file:
@@ -71,18 +72,18 @@
   register: kubeadm_remove_repos
 
 - name: "Add managed Kubernetes APT repositories"
-  ansible.builtin.apt_repository:
-    repo: "deb [signed-by=/etc/apt/trusted.gpg.d/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v{{ item }}/deb/ /"
-    filename: "kubernetes-v{{ item }}"
-    state: present
-    update_cache: false
+  ansible.builtin.copy:
+    dest: "/etc/apt/sources.list.d/kubernetes-v{{ item }}.list"
+    content: |
+      deb [signed-by=/etc/apt/keyrings/kubernetes.asc] https://pkgs.k8s.io/core:/stable:/v{{ item }}/deb/ /
+    mode: "0644"
   loop: "{{ kubeadm_repo_versions }}"
   register: kubeadm_add_repos
 
 - name: "Update APT cache"
   ansible.builtin.apt:
     update_cache: true
-  when: kubeadm_remove_repos is changed or kubeadm_add_repos is changed
+  when: kubeadm_apt_key is changed or kubeadm_remove_repos is changed or kubeadm_add_repos is changed
 
 - name: "Create kubeadm package pin for version"
   ansible.builtin.copy:
