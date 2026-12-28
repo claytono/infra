@@ -28,8 +28,12 @@ Always limit to specific hosts when testing changes.
 ## Role and Collection Sources
 
 Prefer git-based sources over Ansible Galaxy in `requirements.yml`: pin each
-role and collection to its GitHub repository and tag (`src:` for a role, the
-repository URL in `name:` with `type: git` for a collection) rather than a
-Galaxy name. `galaxy.ansible.com` is a single point of failure — when it is
-down, every `ansible-galaxy install` and the CI check fail. This is a
-preference, not a prohibition; something not on GitHub may stay on Galaxy.
+role and collection to its GitHub repository and tag. Put the plain name in
+`name:` and the repository URL in `src:` for a role, or in `source:` with
+`type: git` for a collection. A collection's `source:` URL must end in `.git`,
+and its `name:` must not be a github.com URL, or Renovate cannot look it up. To
+install locally, run `ansible-galaxy install --force -r requirements.yml` from
+`ansible/`; without `--force`, Ansible can fail or keep the old version.
+`galaxy.ansible.com` is a single point of failure — when it is down, every
+`ansible-galaxy install` and the CI check fail. This is a preference, not a
+prohibition; something not on GitHub may stay on Galaxy.
