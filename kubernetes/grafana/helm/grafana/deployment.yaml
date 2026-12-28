@@ -25,7 +25,7 @@ spec:
         app.kubernetes.io/instance: grafana
         app.kubernetes.io/version: "13.3.2"
       annotations:
-        checksum/config: f50a8dc9214d36bad27a94efed11f10d4f9a4152d4c1c700a7fc3a38fec835e4
+        checksum/config: 1e26006f07e51f97eb79307fadf5435f8d70365829c4df9c95b1a34f3ac35b44
         checksum/sc-dashboard-provider-config: e70bf6a851099d385178a76de9757bb0bef8299da6d8443602590e44f05fdf24
         kubectl.kubernetes.io/default-container: grafana
         reloader.stakater.com/auto: "true"
