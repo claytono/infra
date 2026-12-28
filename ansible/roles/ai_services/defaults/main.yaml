@@ -19,7 +19,7 @@ ai_services_crispasr_vad_url: https://huggingface.co/cstr/silero-vad-GGUF/resolv
 ai_services_crispasr_vad_file: ggml-silero-v6.3.0.bin
 
 # renovate: datasource=github-releases depName=ddalcu/mlx-serve
-ai_services_mlx_serve_version: 26.12.2
+ai_services_mlx_serve_version: 26.12.4
 ai_services_mlx_serve_port: 11234
 ai_services_mlx_serve_model_repo: mlx-community/embeddinggemma-2-8bit
 ai_services_mlx_serve_model_revision: 7505ef2f8ddef45efef6d060865f27989b3c9cec
