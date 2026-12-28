@@ -24,4 +24,4 @@ images:
 - name: ghcr.io/karakeep-app/karakeep-chrome
   newTag: 158.0.8127.88-r1@sha256:4f23c2630fbcea09c4a8a5272490855f2dd25686017ab379fbec78615782782d
 - name: getmeili/meilisearch
-  newTag: v1.59.0@sha256:159db8c7967f7443f7f4b73fe0382e31cbdc27727641d9867d246c71685ad0e5
+  newTag: v1.60.1@sha256:886ac790377daf1aa13a837c59591bd763c3d4917c22e098fa86d684dfdba9e3
