@@ -11,7 +11,7 @@ metadata:
     app.kubernetes.io/version: "13.3.2"
 data:
   
-  plugins: victoriametrics-metrics-datasource@1.0.1
+  plugins: victoriametrics-metrics-datasource@1.0.3
   grafana.ini: |
     [analytics]
     check_for_updates = true
