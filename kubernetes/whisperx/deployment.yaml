@@ -27,7 +27,7 @@ spec:
       priorityClassName: gpu-priority
       containers:
       - name: whisperx
-        image: learnedmachine/whisperx-asr-service:0.5.0@sha256:d7369c946aa14fbc316357a95d6378fcd2e20ec2144a37a7676c9f7981ef7059
+        image: learnedmachine/whisperx-asr-service:0.5.1@sha256:91308a0ed9655e4f39331aebdf5338c4277719b216b02fb55be67eda5ab2c4db
         ports:
         - name: http
           containerPort: 9000
