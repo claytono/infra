@@ -27,6 +27,7 @@ from websocket import (
 SEMAPHORE_URL = os.environ.get("SEMAPHORE_URL", "https://semaphore.k.oneill.net")
 SEMAPHORE_DISPLAY_URL = os.environ.get("SEMAPHORE_DISPLAY_URL", SEMAPHORE_URL)
 ARA_URL = "https://ara.k.oneill.net"
+ARA_URL_ATTEMPTS = 10
 TERMINAL_TASK_STATUSES = {"success", "error", "stopped"}
 TRANSIENT_HTTP_STATUSES = {502, 503, 504}
 
@@ -341,13 +342,20 @@ class SemaphoreDeployer:
         final_status = self.stream_task_output_ws(task_id)
         success = final_status == "success"
 
-        # Fetch full output for ARA extraction
-        try:
-            output = self.get_task_output(task_id)
-        except DeploymentError as e:
-            print(f"Warning: Failed to fetch final output for task {task_id}: {e}")
-            output = ""
-        ara_url = self.extract_ara_url(output)
+        # Fetch full output for ARA extraction. Semaphore saves output in batches,
+        # so the last lines, including the ARA URL, can arrive after the status.
+        ara_url = None
+        for attempt in range(ARA_URL_ATTEMPTS):
+            if attempt:
+                time.sleep(1)
+            try:
+                output = self.get_task_output(task_id)
+            except DeploymentError as e:
+                print(f"Warning: Failed to fetch final output for task {task_id}: {e}")
+                break
+            ara_url = self.extract_ara_url(output)
+            if ara_url:
+                break
 
         if success:
             print(f"✅ Task {task_id} completed successfully")
