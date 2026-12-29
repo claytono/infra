@@ -7,6 +7,7 @@ locals {
     "health-hub",
     "pybirdfy",
     "readest-hardcover-sync",
+    "renovate-docker-datasource",
   ])
 
   # Repositories that run the shared claytono-renovate-eval workflow. Its
@@ -20,6 +21,7 @@ locals {
     "health-hub",
     "pybirdfy",
     "readest-hardcover-sync",
+    "renovate-docker-datasource",
   ])
 
   tailscale_ssh_github_repositories = toset([
