@@ -45,6 +45,7 @@ deploying them to the appropriate locations.
    - `hetzner-restic-rclone` for restic main, restic xtal, and root WebDAV
      passwords
    - `hetzner-velero-rclone`
+   - `hetzner-volsync-rclone`
 
 The rclone bootstrap target only fills missing fields. It does not rotate or
 rewrite existing values because `rclone obscure` is intentionally

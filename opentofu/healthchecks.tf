@@ -159,6 +159,19 @@ resource "healthchecksio_check" "velero_daily" {
   channels = [data.healthchecksio_channel.selfhosted_email.id]
 }
 
+# VolSync backup coverage - pinged hourly while every enrolled volume has a
+# recent local and remote backup
+resource "healthchecksio_check" "volsync_coverage" {
+  provider = healthchecksio.selfhosted
+
+  name     = "volsync-coverage"
+  desc     = "Every enrolled volume has recent VolSync backups"
+  tags     = ["backup", "kubernetes", "volsync"]
+  timeout  = 86400 # 1 day
+  grace    = 86400 # 1 day
+  channels = [data.healthchecksio_channel.selfhosted_email.id]
+}
+
 # Alerting heartbeat - Alertmanager forwards vmalert's always-firing
 # Watchdog alert every 5 minutes; silence means alerting is down
 resource "healthchecksio_check" "watchdog" {

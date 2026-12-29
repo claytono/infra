@@ -132,12 +132,35 @@ resource "hcloud_storage_box_subaccount" "velero" {
   }
 }
 
+resource "random_password" "storage_box_volsync" {
+  length           = 32
+  min_lower        = 1
+  min_numeric      = 1
+  min_special      = 1
+  min_upper        = 1
+  override_special = "^!$%()=?+#-.,:~*@{}_&"
+}
+
+# Its 1Password item is in volsync.tf.
+resource "hcloud_storage_box_subaccount" "volsync" {
+  storage_box_id = hcloud_storage_box.backups.id
+  home_directory = "volsync"
+  password       = random_password.storage_box_volsync.result
+  description    = "volsync restic repos"
+
+  access_settings = {
+    reachable_externally = true
+    webdav_enabled       = true
+  }
+}
+
 locals {
   hetzner_storage_box_urls = {
-    parent = "https://${hcloud_storage_box.backups.server}"
-    main   = "https://${hcloud_storage_box_subaccount.main.server}"
-    xtal   = "https://${hcloud_storage_box_subaccount.xtal.server}"
-    velero = "https://${hcloud_storage_box_subaccount.velero.server}"
+    parent  = "https://${hcloud_storage_box.backups.server}"
+    main    = "https://${hcloud_storage_box_subaccount.main.server}"
+    xtal    = "https://${hcloud_storage_box_subaccount.xtal.server}"
+    velero  = "https://${hcloud_storage_box_subaccount.velero.server}"
+    volsync = "https://${hcloud_storage_box_subaccount.volsync.server}"
   }
 
   hetzner_restic_note_context = {
