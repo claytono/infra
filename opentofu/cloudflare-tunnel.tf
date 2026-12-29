@@ -32,7 +32,8 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "homelab" {
       },
       {
         hostname = local.minuspod_feed_public_hostname
-        service  = "http://minuspod.minuspod.svc.cluster.local:8000"
+        # The feed-only port, which does not serve the web UI or admin API.
+        service = "http://minuspod.minuspod.svc.cluster.local:8010"
       },
       {
         hostname = local.family_videos_hostname

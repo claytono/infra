@@ -14,3 +14,7 @@ spec:
     port: 8000
     targetPort: http
     protocol: TCP
+  - name: feed
+    port: 8010
+    targetPort: feed
+    protocol: TCP
