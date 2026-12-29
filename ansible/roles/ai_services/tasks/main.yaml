@@ -54,6 +54,7 @@
   loop:
     - /opt/crispasr/{{ ai_services_crispasr_version }}
     - /opt/mlx-serve/{{ ai_services_mlx_serve_version }}
+    - /opt/splash/{{ ai_services_splash_version }}
 
 - name: Check which releases are installed
   ansible.builtin.stat:
@@ -84,7 +85,7 @@
     label: "{{ item.name }} {{ item.version }}"
 
 - name: Check the binaries run
-  ansible.builtin.command: "{{ item.binary }} --help"
+  ansible.builtin.command: "{{ item.check | default(item.binary ~ ' --help') }}"
   loop: "{{ ai_services_releases }}"
   loop_control:
     label: "{{ item.name }} {{ item.version }}"
@@ -147,6 +148,49 @@
   loop_control:
     label: "{{ item.item }}"
   notify: Restart mlx-serve
+
+- name: Check which Splash model files are present
+  ansible.builtin.stat:
+    path: "{{ ai_services_hf_hub }}/models--{{ item.0.repo | replace('/', '--') }}/snapshots/{{ item.0.revision }}/{{ item.1 }}"
+  register: ai_services_splash_present
+  loop: "{{ ai_services_splash_downloads | subelements('files') }}"
+  loop_control:
+    label: "{{ item.0.repo }} {{ item.1 }}"
+
+# Downloaded ahead of time with the huggingface_hub that Splash bundles, so
+# the server can start with --offline and never needs Hugging Face.
+- name: Download the Splash models
+  ansible.builtin.command:
+    argv:
+      - "{{ ai_services_splash_python }}"
+      # -s: use the bundled huggingface_hub, not one in the user's
+      # site-packages (Splash's launcher sets PYTHONNOUSERSITE for the same
+      # reason).
+      - -s
+      - -c
+      - |
+        import sys
+        from huggingface_hub import snapshot_download
+        snapshot_download(sys.argv[1], revision=sys.argv[2], allow_patterns=sys.argv[3].split(","))
+      - "{{ item.repo }}"
+      - "{{ item.revision }}"
+      - "{{ item.files | join(',') }}"
+  become: true
+  become_user: "{{ ai_services_user }}"
+  # So the files land in the user's Hugging Face cache, where the
+  # LaunchDaemon (HOME set the same way) looks for them.
+  environment:
+    HOME: "{{ ai_services_home }}"
+  loop: "{{ ai_services_splash_downloads }}"
+  when: >-
+    ai_services_splash_present.results
+    | selectattr('item.0.repo', 'equalto', item.repo)
+    | rejectattr('stat.exists')
+    | list | length > 0
+  changed_when: true
+  loop_control:
+    label: "{{ item.repo }}"
+  notify: Restart Splash
 
 # launchd opens a job's log files as the job's user, so the folder belongs
 # to that user; if the open fails, the job never starts.
@@ -213,6 +257,63 @@
       - --no-plugins
   notify: Restart mlx-serve
 
+# --offline: the models were downloaded above, so Hugging Face is never needed.
+# Thinking is capped at 16K tokens and kept from ending a turn early, which
+# stops most of Qwen4's thinking loops. After 10 minutes without a request
+# Splash frees the model's memory (its default --idle-release), so the other
+# services keep the GPU memory they need.
+- name: Install the Splash LaunchDaemon
+  ansible.builtin.template:
+    src: service.plist.j2
+    dest: /Library/LaunchDaemons/net.oneill.splash.plist
+    owner: root
+    group: wheel
+    mode: "0644"
+    validate: /usr/bin/plutil -lint %s
+  vars:
+    ai_services_label: net.oneill.splash
+    ai_services_log: "{{ ai_services_log_dir }}/splash.log"
+    ai_services_args:
+      - "{{ ai_services_splash_python }}"
+      - -u
+      - "{{ ai_services_splash_launcher }}"
+      - serve
+      - --model
+      - "{{ ai_services_splash_model_repo }}:{{ ai_services_splash_model_variant }}"
+      - --revision
+      - "{{ ai_services_splash_model_revision }}"
+      - --draft-model
+      - "{{ ai_services_splash_draft_repo }}"
+      - --draft-revision
+      - "{{ ai_services_splash_draft_revision }}"
+      - --offline
+      - --served-model-name
+      - "{{ ai_services_splash_served_name }}"
+      - --host
+      - "{{ ai_services_bind }}"
+      - --allowed-host
+      - "{{ inventory_hostname }}"
+      - --allowed-host
+      - "{{ inventory_hostname }}.cow-banjo.ts.net"
+      - --port
+      - "{{ ai_services_splash_port }}"
+      - --no-webui
+      # Qwen4's native window is 1M tokens; 256K lets agents work longer
+      # between compactions, which lose detail. Context past 64K spills
+      # its KV to the SSD cache.
+      - --max-context
+      - 256K
+      # The automatic SSD cache stops at 32 GiB, which long agent sessions
+      # fill, after which Splash discards saved states and re-reads whole
+      # prompts. hajnal has far more free space than this.
+      - --max-cache-disk
+      - 200G
+      - --strict-thinking
+      - "on"
+      - --thinking-token-budget
+      - "16384"
+  notify: Restart Splash
+
 - name: Install the IPv6 proxy LaunchDaemons
   ansible.builtin.template:
     src: service.plist.j2
@@ -235,6 +336,8 @@
       port: "{{ ai_services_crispasr_port }}"
     - label: net.oneill.mlx-serve-ipv6-proxy
       port: "{{ ai_services_mlx_serve_port }}"
+    - label: net.oneill.splash-ipv6-proxy
+      port: "{{ ai_services_splash_port }}"
   loop_control:
     label: "{{ item.label }}"
   notify: Restart the IPv6 proxies
@@ -250,8 +353,10 @@
   loop:
     - net.oneill.crispasr
     - net.oneill.mlx-serve
+    - net.oneill.splash
     - net.oneill.crispasr-ipv6-proxy
     - net.oneill.mlx-serve-ipv6-proxy
+    - net.oneill.splash-ipv6-proxy
 
 - name: Load the services
   ansible.builtin.command: launchctl bootstrap system /Library/LaunchDaemons/{{ item.item }}.plist
@@ -285,6 +390,18 @@
   retries: 24
   delay: 5
 
+# Loading the 35B model takes longer than the others.
+- name: Check Splash serves Qwen4
+  ansible.builtin.uri:
+    url: "http://{{ ai_services_bind }}:{{ ai_services_splash_port }}/v1/models"
+    return_content: true
+  register: ai_services_splash_models
+  until: >-
+    ai_services_splash_models.status == 200
+    and ai_services_splash_served_name in ai_services_splash_models.content
+  retries: 60
+  delay: 5
+
 # Checked by listening socket, not a request: on macOS a connection from
 # the Mac to its own Tailscale IPv6 address hangs.
 - name: Check the IPv6 proxies are listening
@@ -297,3 +414,4 @@
   loop:
     - "{{ ai_services_crispasr_port }}"
     - "{{ ai_services_mlx_serve_port }}"
+    - "{{ ai_services_splash_port }}"

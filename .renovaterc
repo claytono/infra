@@ -191,7 +191,8 @@
       ],
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: depType=(?<depType>\\S+))?\\n[A-Z0-9_]*VERSION=(?<currentValue>\\d+(?:\\.\\d+)+)",
-        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: depType=(?<depType>\\S+))?\\n[a-z0-9_]+_version:\\s*\"?(?<currentValue>\\d+(?:\\.\\d+)+)\"?"
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: depType=(?<depType>\\S+))?\\n[a-z0-9_]+_version:\\s*\"?(?<currentValue>\\d+(?:\\.\\d+)+)\"?",
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+) versioning=(?<versioning>\\S+)\\n[a-z0-9_]+_version:\\s*\"?(?<currentValue>[^\"\\s]+)\"?"
       ]
     },
     {

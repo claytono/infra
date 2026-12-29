@@ -3,6 +3,10 @@ ai_services_crispasr_dir: /opt/crispasr/{{ ai_services_crispasr_version }}
 ai_services_crispasr_binary: "{{ ai_services_crispasr_dir }}/crispasr-macos-arm64/crispasr"
 ai_services_mlx_serve_dir: /opt/mlx-serve/{{ ai_services_mlx_serve_version }}
 ai_services_mlx_serve_binary: "{{ ai_services_mlx_serve_dir }}/mlx-serve-macos-arm64/mlx-serve"
+ai_services_splash_dir: /opt/splash/{{ ai_services_splash_version }}
+ai_services_splash_root: "{{ ai_services_splash_dir }}/splash-{{ ai_services_splash_version }}-arm64-macos26"
+ai_services_splash_python: "{{ ai_services_splash_root }}/python/bin/python3"
+ai_services_splash_launcher: "{{ ai_services_splash_root }}/install/launcher.py"
 ai_services_releases:
   - name: crispasr
     version: "{{ ai_services_crispasr_version }}"
@@ -14,6 +18,13 @@ ai_services_releases:
     url: https://github.com/ddalcu/mlx-serve/releases/download/v{{ ai_services_mlx_serve_version }}/mlx-serve-bin-macos-arm64.tar.gz
     dir: "{{ ai_services_mlx_serve_dir }}"
     binary: "{{ ai_services_mlx_serve_binary }}"
+  - name: splash
+    version: "{{ ai_services_splash_version }}"
+    url: https://github.com/paperniuk/splash/releases/download/{{ ai_services_splash_version }}/splash-{{ ai_services_splash_version }}-arm64-macos26.tar.gz
+    dir: "{{ ai_services_splash_dir }}"
+    binary: "{{ ai_services_splash_launcher }}"
+    # launcher.py isn't executable; it runs under Splash's bundled Python.
+    check: "{{ ai_services_splash_python }} {{ ai_services_splash_launcher }} --version"
 # The revision is part of each model's path: get_url never replaces a file
 # that exists, so a new revision has to land somewhere new. mlx-serve names
 # a model after its folder, so the revision goes above the model's folder.
@@ -25,3 +36,13 @@ ai_services_crispasr_downloads:
     dest: "{{ ai_services_crispasr_model_path }}"
   - url: "{{ ai_services_crispasr_vad_url }}"
     dest: "{{ ai_services_home }}/.cache/crispasr/{{ ai_services_crispasr_vad_file }}"
+# Splash reads models from the Hugging Face cache, where a revision's files
+# sit under snapshots/<revision>/.
+ai_services_hf_hub: "{{ ai_services_home }}/.cache/huggingface/hub"
+ai_services_splash_downloads:
+  - repo: "{{ ai_services_splash_model_repo }}"
+    revision: "{{ ai_services_splash_model_revision }}"
+    files: "{{ ai_services_splash_model_files }}"
+  - repo: "{{ ai_services_splash_draft_repo }}"
+    revision: "{{ ai_services_splash_draft_revision }}"
+    files: "{{ ai_services_splash_draft_files }}"

@@ -1,7 +1,8 @@
 ---
 # CrispASR serves Cohere Transcribe 2 for MinusPod, BookBridge and Felix;
-# mlx-serve serves EmbeddingGemma 2 for Karakeep, memex and msgvault. Both
-# run as LaunchDaemons bound to the Mac's Tailscale address.
+# mlx-serve serves EmbeddingGemma 2 for Karakeep, memex and msgvault; Splash
+# serves Qwen4 35B-A3B as a general-purpose LLM. All run as LaunchDaemons
+# bound to the Mac's Tailscale address.
 ai_services_user: coneill
 ai_services_home: /Users/coneill
 
@@ -38,5 +39,28 @@ ai_services_mlx_serve_model_files:
   - tokenizer.json
   - tokenizer_config.json
   - validation.json
+
+# Splash-M1 is the M1/M2 port of Splash (incoai/splash needs an M3 or later).
+# Its tags carry an -m1 suffix, so Renovate gets its own versioning.
+# renovate: datasource=github-releases depName=paperniuk/splash versioning=regex:^(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+)-m1(\.(?<build>\d+))?$
+ai_services_splash_version: 1.9.2-m1.1
+ai_services_splash_port: 8095
+ai_services_splash_model_repo: unsloth/Qwen4-35B-A3B-GGUF
+ai_services_splash_model_variant: UD-Q4_K_M
+ai_services_splash_model_revision: b068eeccbecff93347583944ec4d42bca763b8ce
+# The vision projector is the BF16 one, the precision Splash prefers for
+# Qwen4's vision tower.
+ai_services_splash_model_files:
+  - UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf
+  - UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf
+  - mmproj-BF16.gguf
+# The speculative-decoding draft Splash pairs with Qwen4.
+ai_services_splash_draft_repo: incoai/Qwen4-35B-A3B-DFlash2
+ai_services_splash_draft_revision: c57d1bbcaafd9d1f76926faeec721d46328d4272
+ai_services_splash_draft_files:
+  - config.json
+  - model.safetensors
+# The name clients such as opencode ask for.
+ai_services_splash_served_name: qwen4
 
 ai_services_log_dir: /Library/Logs/ai-services
