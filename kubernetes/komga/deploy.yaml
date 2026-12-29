@@ -33,13 +33,6 @@ spec:
         env:
         - name: KOMGA_OAUTH2_ACCOUNT_CREATION
           value: 'true'
-        # Authentik's default OIDC email scope mapping hardcodes
-        # email_verified=false even for local-DB users. Komga's
-        # oidcEmailVerification defaults to true, so it would reject every
-        # login. Accept unverified emails here — in this homelab, the admin
-        # creates Authentik users directly, so they are implicitly verified.
-        - name: KOMGA_OIDCEMAILVERIFICATION
-          value: 'false'
         - name: SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_AUTHENTIK_PROVIDER
           value: authentik
         - name: SPRING_SECURITY_OAUTH2_CLIENT_REGISTRATION_AUTHENTIK_CLIENT_NAME

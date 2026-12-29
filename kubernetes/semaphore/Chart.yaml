@@ -5,5 +5,5 @@ version: 1.0.0
 
 dependencies:
 - name: semaphore
-  version: 16.2.2
+  version: 17.0.0
   repository: https://semaphoreui.github.io/charts

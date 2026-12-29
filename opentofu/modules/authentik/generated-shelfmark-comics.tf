@@ -20,7 +20,7 @@ resource "authentik_provider_oauth2" "shelfmark-comics" {
   invalidation_flow  = data.authentik_flow.default_invalidation.id
   property_mappings = [
     data.authentik_property_mapping_provider_scope.openid.id,
-    data.authentik_property_mapping_provider_scope.email.id,
+    authentik_property_mapping_provider_scope.email.id,
     data.authentik_property_mapping_provider_scope.profile.id,
   ]
   access_token_validity = "hours=1"

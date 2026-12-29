@@ -49,6 +49,7 @@ fi
 # If we find ansible/ansible.cfg in the current directory, cd into ansible/
 # This ensures Ansible picks up the repository's ansible.cfg
 if [ -f "ansible/ansible.cfg" ]; then
+  REPO_ROOT=$PWD
   echo "Found ansible/ansible.cfg, changing directory to ansible/"
   cd ansible || exit 1
 
@@ -58,6 +59,19 @@ if [ -f "ansible/ansible.cfg" ]; then
     ln -s /secrets/ansible-vault/ansible-vault-password ansible-vault-password
     echo "Symlinked vault password file"
   fi
+fi
+
+# Semaphore passes the playbook as <checkout>/site.yaml, but it is in ansible/.
+# Use the ansible/ path for any checkout path that exists only there.
+if [ -n "${REPO_ROOT:-}" ]; then
+  args=()
+  for arg in "$@"; do
+    if [[ "$arg" == "$REPO_ROOT"/* && ! -e "$arg" && -e "$REPO_ROOT/ansible/${arg#"$REPO_ROOT"/}" ]]; then
+      arg="$REPO_ROOT/ansible/${arg#"$REPO_ROOT"/}"
+    fi
+    args+=("$arg")
+  done
+  set -- "${args[@]}"
 fi
 
 # Detect which ansible command we're wrapping from $0

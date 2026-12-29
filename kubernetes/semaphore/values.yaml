@@ -1,6 +1,9 @@
 ---
 replicaCount: 1
 
+# Remove the chart's default requests; VPA manages them.
+resources:
+
 database:
   type: postgres
   host: semaphore-postgres-rw

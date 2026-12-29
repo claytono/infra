@@ -16,8 +16,18 @@ data "authentik_property_mapping_provider_scope" "openid" {
   name = "authentik default OAuth Mapping: OpenID 'openid'"
 }
 
-data "authentik_property_mapping_provider_scope" "email" {
-  name = "authentik default OAuth Mapping: OpenID 'email'"
+# Authentik's default email mapping always sends email_verified as false, and
+# some apps reject or won't match an account to an unverified email. Users here
+# are created by the admin, so their emails count as verified.
+resource "authentik_property_mapping_provider_scope" "email" {
+  name       = "OpenID 'email' (verified)"
+  scope_name = "email"
+  expression = <<-EOF
+    return {
+        "email": request.user.email,
+        "email_verified": True,
+    }
+  EOF
 }
 
 data "authentik_property_mapping_provider_scope" "profile" {
