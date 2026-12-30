@@ -37,7 +37,7 @@ resource "proxmox_virtual_environment_vm" "k1" {
   }
 
   memory {
-    dedicated = 8192
+    dedicated = 12288
   }
 
   agent {
@@ -145,7 +145,7 @@ resource "proxmox_virtual_environment_vm" "luser" {
   }
 
   memory {
-    dedicated = 16384
+    dedicated = 8192
     floating  = 8192
   }
 
