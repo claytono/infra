@@ -175,11 +175,11 @@ Watch the Semaphore job, then run the checks in
    PodDisruptionBudgets and iSCSI volume detachment, and on a small cluster some
    evicted pods stay Pending until the node is uncordoned.
 
-   If the upgrade will still be running at 03:00, suspend the nightly
+   If the upgrade will still be running at 00:30, suspend the nightly
    `ansible-idempotency-test` CronJob first
    (`kubectl -n semaphore patch cronjob ansible-idempotency-test -p '{"spec":{"suspend":true}}'`).
    Resume it once `main` matches the cluster again, normally after the pin PR
-   merges; on resume it immediately runs the 03:00 job it missed.
+   merges; on resume it immediately runs the 00:30 job it missed.
 
 3. **Merge the pin PR.** The cluster already matches it, so the merge deploy is
    a no-op.
