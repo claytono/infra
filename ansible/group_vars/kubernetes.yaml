@@ -50,11 +50,11 @@ containerd_config: |
 
 # Our goal is to stay one version behind
 kubernetes_short_version: "1.37"
-kubernetes_version: "1.36.8"
-kubeadm_version: "1.36.8-1.1"
-kubelet_version: "1.36.8-1.1"
-kubectl_version: "1.36.8-1.1"
-cri_tools_version: "1.36.0-1.2"
+kubernetes_version: "1.37.4"
+kubeadm_version: "1.37.4-1.1"
+kubelet_version: "1.37.4-1.1"
+kubectl_version: "1.37.4-1.1"
+cri_tools_version: "1.37.0-1.2"
 kubernetes_cni_version: "1.9.1-1.1"
 
 kubernetes_master: "k1.oneill.net"
