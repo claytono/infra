@@ -1,0 +1,28 @@
+---
+substitutions:
+  devicename: rec-room-tv-camera
+  device_id: rec_room_tv_camera
+  human_devicename: Rec Room TV Camera
+  # The board file sets friendly_name, so entity names carry no prefix.
+  entity_prefix: ''
+  mac: 44:B1:76:D8:D3:0C
+  ip: 172.20.7.168
+  # Fixed exposure, in sensor rows, and gain (1 to 30), so the TV's screen looks
+  # the same in every picture whatever else is in the frame.
+  exposure: '480'
+  gain: '10'
+
+packages:
+  wifi: !include common/wifi.yaml
+  base: !include common/base.yaml
+  freenove_esp32s3_cam: !include common/device-classes/freenove_esp32s3_cam.yaml
+
+# Points at the rec room TV. Home Assistant sends this camera's picture to a
+# vision model to tell whether the TV is on its No Signal screen
+# (kubernetes/hass/config/packages/basement_entertainment.yaml).
+esp32_camera:
+  agc_mode: manual
+  agc_value: ${gain}
+  # A preset, not auto: auto white balance pulls a screen of one colour towards
+  # grey.
+  wb_mode: sunny

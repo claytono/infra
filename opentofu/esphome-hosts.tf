@@ -120,6 +120,12 @@ locals {
       hostname = "p1-power.oneill.net"
       note     = "ESPHome: P1"
     }
+    rec-room-tv-camera = {
+      mac      = "44:B1:76:D8:D3:0C"
+      ip       = "172.20.7.168"
+      hostname = "rec-room-tv-camera.oneill.net"
+      note     = "ESPHome: Rec Room TV Camera"
+    }
     szamar-power = {
       mac      = "C4:5B:BE:E5:1F:43"
       ip       = "172.20.6.52"

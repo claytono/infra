@@ -17,10 +17,10 @@ wifi:
 
 sensor:
 - platform: wifi_signal
-  name: ${human_devicename} WiFi Signal
+  name: ${entity_prefix}WiFi Signal
   update_interval: 60s
   icon: mdi:wifi
 text_sensor:
 - platform: wifi_info
   ip_address:
-    name: ${human_devicename} IP Address
+    name: ${entity_prefix}IP Address

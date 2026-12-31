@@ -76,6 +76,7 @@ warnings:
     the network in an easily reversible form. The default will change to 'digest' in ESPHome
     2027.1.0. To keep using basic authentication, set 'type: basic' under 'auth:' explicitly;
     otherwise set 'type: digest' now to adopt the more secure scheme.
+  rec-room-tv-camera.yaml: []
   szamar-power.yaml: []
   temp-probe1.yaml: []
   temp-probe2.yaml: []
