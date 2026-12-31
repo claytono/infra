@@ -1,7 +1,13 @@
 ---
+substitutions:
+  # Goes in front of the name of every entity the shared files define. A device
+  # that sets friendly_name sets this to '' in its own file, because Home
+  # Assistant already shows the device's name in front of each entity.
+  entity_prefix: '${human_devicename} '
+
 text_sensor:
 - platform: version
-  name: ${human_devicename} ESPHome Version
+  name: ${entity_prefix}ESPHome Version
 
 # Enable Home Assistant API
 api:
@@ -21,20 +27,20 @@ time:
 # It's handy to have the uptime of the device recorded
 sensor:
 - platform: uptime
-  name: ${human_devicename} Uptime
+  name: ${entity_prefix}Uptime
   update_interval: 60s
 
 binary_sensor:
 - platform: status
-  name: ${human_devicename} Status
+  name: ${entity_prefix}Status
 
 button:
 - platform: restart
   id: restart_button
-  name: ${human_devicename} Restart Normally
+  name: ${entity_prefix}Restart Normally
 - platform: safe_mode
-  name: ${human_devicename} Restart in Safe Mode
+  name: ${entity_prefix}Restart in Safe Mode
   id: power_button
 - platform: shutdown
-  name: ${human_devicename} Shutdown
+  name: ${entity_prefix}Shutdown
   id: shutdown_button

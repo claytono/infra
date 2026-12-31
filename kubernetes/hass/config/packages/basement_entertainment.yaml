@@ -30,15 +30,22 @@ rest_command:
 script:
   # The TV sometimes shows No Signal while the PC and VRRoom report a
   # healthy 4K120 FRL5 link, and nothing they report tells a failed link
-  # from a good one. A VRRoom hotplug fixes it, so the Windows PC switch
-  # starts this script on every start, and it sends a hotplug once the PC's
-  # video reaches the VRRoom.
-  vrroom_hotplug_after_pc_start:
-    alias: VRRoom hotplug after Windows PC start
+  # from a good one. A VRRoom hotplug usually fixes it, but a hotplug on a
+  # start that is already fine blanks the picture, so this script sends
+  # one only when the TV is stuck on its No Signal screen. The Windows PC
+  # switch runs the script on every start, to watch. For a minute after
+  # the PC's video reaches the VRRoom it shows Claude a picture of the TV,
+  # from the camera in front of it, every couple of seconds. Then it ends,
+  # so nothing can hotplug in the middle of a game. It tells Slack about
+  # every hotplug and how it turned out. A start that needs none sends
+  # nothing.
+  vrroom_hotplug_on_no_signal_after_pc_start:
+    alias: VRRoom hotplug on No Signal after Windows PC start
     mode: restart
     sequence:
-    # Refresh the VRRoom sensor every 2 seconds while waiting, since it
-    # normally polls once a minute.
+    # No Signal is normal until the PC's video reaches the VRRoom, so wait
+    # for that first. Refresh the VRRoom sensor every 2 seconds meanwhile,
+    # since it normally polls once a minute.
     - repeat:
         sequence:
         - service: homeassistant.update_entity
@@ -54,29 +61,239 @@ script:
     - condition: template
       value_template: >-
         {{ 'no signal' not in (state_attr('sensor.hdfury_vrroom_status', 'RX0') or 'no signal') }}
-    - delay:
-        seconds: 5
-    # Skip the hotplug if the user changed activities during the wait.
-    - condition: template
-      value_template: >-
-        {{ is_state_attr('remote.harmony_hub', 'current_activity', 'Watch PC') and
-            state_attr('remote.harmony_hub', 'activity_starting') is none }}
-    - service: rest_command.vrroom_hotplug
-      response_variable: hotplug
-      continue_on_error: true
-    # rest_command returns HTTP errors as a normal response, so check the
-    # status before recording the hotplug as sent.
-    - service: logbook.log
+    - variables:
+        # Hotplugs the VRRoom accepted so far.
+        hotplugs_sent: 0
+    # Up to 3 hotplugs. A fourth pass only records that they did not help.
+    - repeat:
+        count: 4
+        sequence:
+        - variables:
+            attempt: '{{ repeat.index }}'
+            # Watch for a minute at first, and for 25 seconds once a hotplug
+            # has had 12 seconds to take effect.
+            watch_until: '{{ now().timestamp() + (60 if repeat.index == 1 else 25) }}'
+            # When the first picture of the current unbroken run of No Signal
+            # answers was taken, or 0.
+            no_signal_since: 0
+            # When the latest look's picture was taken.
+            look_started: 0
+            looks: 0
+            failed_looks: 0
+            # Whether the latest look that got an answer saw something other
+            # than No Signal.
+            saw_picture: false
+        # Look until every picture over at least 4 seconds has shown No
+        # Signal, since the TV takes a few seconds to show a new picture, or
+        # until the watch ends. The 4 seconds run from picture to picture, so
+        # a slow answer cannot stretch them. A run of No Signal answers that
+        # is under way when the watch ends is followed to its end. A look
+        # that fails counts as no No Signal, so a problem reaching Claude can
+        # never cause a hotplug.
+        - repeat:
+            sequence:
+            - variables:
+                look: {}
+                look_started: '{{ now().timestamp() }}'
+            - service: ai_task.generate_data
+              data:
+                task_name: Rec room TV No Signal check
+                entity_id: ai_task.claude_ai_task
+                instructions: >-
+                  The attached image is a low-resolution photo of a TV taken
+                  from below at a steep angle; the lower part of the photo is
+                  the TV screen and the upper part is a wall. When this TV has
+                  no input signal it shows its own No Signal screen: a plain
+                  teal background with a small oval icon, the words "No
+                  Signal", a few lines of small text and a wide white rounded
+                  button labelled SOURCE near the bottom. Is the TV showing
+                  that No Signal screen in this photo?
+                structure:
+                  no_signal:
+                    description: Whether the TV is showing its No Signal screen
+                    required: true
+                    selector:
+                      boolean:
+                attachments:
+                - media_content_id: media-source://camera/camera.rec_room_tv_camera
+                  media_content_type: image/jpeg
+              response_variable: look
+              continue_on_error: true
+            # The picture is taken when the look starts, so an answer that
+            # took more than 5 seconds describes a screen too old to act on,
+            # and the look counts as failed.
+            - variables:
+                answer: >-
+                  {{ look.get('data')
+                      if look is mapping and now().timestamp() - look_started <= 5 else none }}
+            - variables:
+                looks: '{{ looks + 1 }}'
+                failed_looks: '{{ failed_looks + (0 if answer is mapping else 1) }}'
+                no_signal_since: >-
+                  {% if answer is mapping and answer.get('no_signal') is true %}
+                  {{ no_signal_since if no_signal_since > 0 else look_started }}
+                  {% else %}0{% endif %}
+                saw_picture: >-
+                  {{ (answer.get('no_signal') is false) if answer is mapping
+                      else saw_picture }}
+            - delay:
+                seconds: 1
+            until:
+            - condition: template
+              value_template: >-
+                {{ look_started - no_signal_since >= 4 if no_signal_since > 0
+                    else now().timestamp() >= watch_until }}
+        # The loop leaves a run open only when it reached 4 seconds, which
+        # means the TV is stuck on No Signal. Otherwise the script ends here.
+        - if:
+          - condition: template
+            value_template: '{{ no_signal_since == 0 }}'
+          then:
+          - service: logbook.log
+            data:
+              name: HDFury VRRoom
+              entity_id: sensor.hdfury_vrroom_status
+              message: >-
+                {% if saw_picture %}
+                no No Signal on the TV after {{ looks }} looks
+                ({{ failed_looks }} failed){{ ' since the last hotplug' if attempt > 1 else '' }}
+                {% else %}
+                could not tell whether the TV shows No Signal:
+                {{ failed_looks }} of {{ looks }} looks failed
+                {% endif %}
+          # A start that needed no hotplug sends nothing to Slack.
+          - if:
+            - condition: template
+              value_template: '{{ attempt > 1 or not saw_picture }}'
+            then:
+            - service: script.turn_on
+              target:
+                entity_id: script.notify_slack_windows_pc_start
+              data:
+                variables:
+                  message: >-
+                    {% if not saw_picture %}
+                    could not tell whether the TV shows No Signal,
+                    {{ failed_looks }} of {{ looks }} looks failed.
+                    {% elif hotplugs_sent > 0 %}
+                    No Signal cleared after {{ hotplugs_sent }} VRRoom
+                    hotplug{{ 's' if hotplugs_sent > 1 else '' }}.
+                    {% else %}
+                    No Signal cleared without a hotplug.
+                    {% endif %}
+          - stop: The TV is not stuck on No Signal
+        - service: homeassistant.update_entity
+          target:
+            entity_id: sensor.hdfury_vrroom_status
+        # Leave the link alone, and stop watching, unless Watch PC is still
+        # running and the PC's video is still reaching the VRRoom. This is an
+        # if with a stop because a failed condition would end only this pass
+        # of the loop.
+        - if:
+          - condition: template
+            value_template: >-
+              {{ not (is_state_attr('remote.harmony_hub', 'current_activity', 'Watch PC') and
+                  state_attr('remote.harmony_hub', 'activity_starting') is none and
+                  is_state('sensor.hdfury_vrroom_status', '3') and
+                  'no signal' not in (state_attr('sensor.hdfury_vrroom_status', 'RX0') or 'no signal')) }}
+          then:
+          - service: logbook.log
+            data:
+              name: HDFury VRRoom
+              entity_id: sensor.hdfury_vrroom_status
+              message: >-
+                left the TV on No Signal because Watch PC is not running or the
+                PC's video is not reaching the VRRoom
+          # Slack hears this unless the activity was changed before any
+          # hotplug was tried.
+          - if:
+            - condition: template
+              value_template: >-
+                {{ attempt > 1 or
+                    is_state_attr('remote.harmony_hub', 'current_activity', 'Watch PC') }}
+            then:
+            - service: script.turn_on
+              target:
+                entity_id: script.notify_slack_windows_pc_start
+              data:
+                variables:
+                  message: >-
+                    the TV is stuck on No Signal, but Watch PC is not running or
+                    the PC's video is not reaching the VRRoom, so
+                    {{ 'no further hotplug' if attempt > 1 else 'no hotplug' }} was sent.
+          - stop: Watch PC is not running or the PC's video is not reaching the VRRoom
+        - if:
+          - condition: template
+            value_template: '{{ attempt > 3 }}'
+          then:
+          - service: logbook.log
+            data:
+              name: HDFury VRRoom
+              entity_id: sensor.hdfury_vrroom_status
+              message: >-
+                gave up after 3 hotplug attempts ({{ hotplugs_sent }} sent) with the
+                TV still showing No Signal
+          - service: script.turn_on
+            target:
+              entity_id: script.notify_slack_windows_pc_start
+            data:
+              variables:
+                message: >-
+                  gave up after 3 hotplug attempts ({{ hotplugs_sent }} sent), the TV
+                  still shows No Signal.
+          - stop: The TV still shows No Signal after 3 hotplug attempts
+        # A request that raises leaves the response variable as it was, so
+        # clear the last pass's response first.
+        - variables:
+            hotplug: {}
+        - service: rest_command.vrroom_hotplug
+          response_variable: hotplug
+          continue_on_error: true
+        # rest_command returns HTTP errors as a normal response, so check the
+        # status before counting the hotplug as sent.
+        - variables:
+            hotplug_status: "{{ hotplug.get('status') if hotplug is mapping else none }}"
+        - variables:
+            hotplug_ok: '{{ hotplug_status is number and 200 <= hotplug_status < 300 }}'
+        - variables:
+            hotplugs_sent: '{{ hotplugs_sent + (1 if hotplug_ok else 0) }}'
+        - service: logbook.log
+          data:
+            name: HDFury VRRoom
+            entity_id: sensor.hdfury_vrroom_status
+            message: >-
+              {% if hotplug_ok %}
+              sent hotplug {{ attempt }} of 3 because the TV showed No Signal
+              {% else %}
+              failed to send a hotplug for No Signal on the TV (status: {{ hotplug_status }})
+              {% endif %}
+        - service: script.turn_on
+          target:
+            entity_id: script.notify_slack_windows_pc_start
+          data:
+            variables:
+              message: >-
+                {% if hotplug_ok %}
+                the TV was stuck on No Signal, sent VRRoom hotplug {{ attempt }} of 3.
+                {% else %}
+                the TV is stuck on No Signal and the VRRoom hotplug failed
+                (status: {{ hotplug_status }}).
+                {% endif %}
+        # The No Signal screen can stay up for several seconds after a hotplug
+        # that works.
+        - delay:
+            seconds: 12
+
+  # Sends one line to Slack about a Windows PC start. The script above starts
+  # it without waiting for it, so nothing that goes wrong with Slack can stop
+  # that script.
+  notify_slack_windows_pc_start:
+    alias: Tell Slack about a Windows PC start
+    mode: queued
+    sequence:
+    - service: notify.clayton
       data:
-        name: HDFury VRRoom
-        entity_id: sensor.hdfury_vrroom_status
-        message: >-
-          {% set status = hotplug.status if hotplug is defined else none %}
-          {% if status is number and 200 <= status < 300 %}
-          sent a hotplug after the Windows PC started
-          {% else %}
-          failed to send a hotplug after the Windows PC started (status: {{ status }})
-          {% endif %}
+        message: 'Windows PC start: {{ message }}'
 
 template:
 
@@ -149,8 +366,8 @@ template:
     state: "{{ is_state_attr('remote.harmony_hub', 'current_activity', 'Watch PC') }}"
     turn_on:
     # A turn_on while Watch PC is already running (such as a repeated
-    # voice command) must not hotplug, since that knocks a running game
-    # out of fullscreen.
+    # voice command) must not start another watch, since a hotplug knocks
+    # a running game out of fullscreen.
     - variables:
         pc_already_on: >-
           {{ is_state_attr('remote.harmony_hub', 'current_activity', 'Watch PC') and
@@ -181,14 +398,14 @@ template:
     - condition: template
       value_template: '{{ not pc_already_on }}'
     # Started without waiting, so this action ends here and a quick off/on
-    # retry of the switch is not rejected while the hotplug script waits.
+    # retry of the switch is not rejected while the script watches.
     - service: script.turn_on
       target:
-        entity_id: script.vrroom_hotplug_after_pc_start
+        entity_id: script.vrroom_hotplug_on_no_signal_after_pc_start
     turn_off:
     - service: script.turn_off
       target:
-        entity_id: script.vrroom_hotplug_after_pc_start
+        entity_id: script.vrroom_hotplug_on_no_signal_after_pc_start
     - service: remote.turn_off
       data:
         entity_id: remote.harmony_hub

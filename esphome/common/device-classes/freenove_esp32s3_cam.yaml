@@ -1,0 +1,79 @@
+---
+# Freenove ESP32-S3-WROOM CAM (FNK0085): ESP32-S3-WROOM-1 N8R8 with a
+# GC0308 camera on the ESP32-S3-EYE camera pinout.
+substitutions:
+  resolution: 320x240
+  jpeg_quality: '12'
+  idle_framerate: 1 fps
+  # The camera's clock on GPIO15 interferes with the board's own Wi-Fi at 20MHz
+  # and 10MHz. At 8MHz the link is clean.
+  camera_clock: 8MHz
+  # Exposure time in sensor rows, 1 to 4095.
+  exposure: '480'
+
+esphome:
+  name: ${devicename}
+  friendly_name: ${human_devicename}
+  on_boot:
+    # Lower than any component's priority, so this runs after the camera is set
+    # up.
+    priority: -100
+    then:
+    # Turns the GC0308's auto-exposure off and sets the exposure.
+    # esp32_camera's aec_mode and aec_value reach neither: the switch is bit 7
+    # of register 0xd2, and the exposure is the 12 bits in 0x03 and 0x04.
+    - lambda: |-
+        sensor_t *sensor = esp_camera_sensor_get();
+        if (sensor == nullptr) {
+          ESP_LOGE("gc0308", "No camera sensor: the exposure was not set");
+          return;
+        }
+        int failed = sensor->set_reg(sensor, 0xfe, 0xff, 0x00);
+        failed |= sensor->set_reg(sensor, 0xd2, 0x80, 0x00);
+        failed |= sensor->set_reg(sensor, 0x03, 0xff, (${exposure}) >> 8);
+        failed |= sensor->set_reg(sensor, 0x04, 0xff, (${exposure}) & 0xff);
+        if (failed != 0)
+          ESP_LOGE("gc0308", "Could not write the exposure: auto-exposure may still be on");
+
+esp32:
+  variant: esp32s3
+  board: esp32-s3-devkitc-1
+  flash_size: 8MB
+  framework:
+    type: esp-idf
+
+# The module's 8 MB of PSRAM is octal, and the camera's frame buffers live in it.
+psram:
+  mode: octal
+  speed: 80MHz
+
+# Enable logging
+logger:
+
+i2c:
+- id: ${device_id}_camera_i2c
+  sda: GPIO4
+  scl: GPIO5
+
+esp32_camera:
+  # None means no name of its own: Home Assistant shows it under the device's
+  # name.
+  name: None
+  id: ${device_id}_camera
+  external_clock:
+    pin: GPIO15
+    frequency: ${camera_clock}
+  i2c_id: ${device_id}_camera_i2c
+  data_pins: [GPIO11, GPIO9, GPIO8, GPIO10, GPIO12, GPIO18, GPIO17, GPIO16]
+  vsync_pin: GPIO6
+  href_pin: GPIO7
+  pixel_clock_pin: GPIO13
+  resolution: ${resolution}
+  # The GC0308 has no JPEG output. It sends raw frames, which ESPHome turns into
+  # JPEG on the chip. A jpeg_quality above 0 turns that conversion on.
+  pixel_format: RGB565
+  jpeg_quality: ${jpeg_quality}
+  idle_framerate: ${idle_framerate}
+  # ESPHome mirrors the frame by default, which shows this sensor's picture
+  # reversed left to right.
+  horizontal_mirror: false
