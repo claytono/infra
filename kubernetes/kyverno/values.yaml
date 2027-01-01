@@ -1,0 +1,57 @@
+---
+# Kyverno only creates and changes resources here. Policy checks run in CI
+# (.kyverno/), so reports and scans are off.
+features:
+  admissionReports:
+    enabled: false
+  generateValidatingAdmissionPolicy:
+    enabled: false
+  # This webhook fails closed on every update to a generated resource, status
+  # included, so a Kyverno outage would also stall the controllers that use them.
+  protectGenerationLabels:
+    enabled: false
+  reporting:
+    validate: false
+    mutate: false
+    mutateExisting: false
+    imageVerify: false
+    generate: false
+
+admissionController:
+  # A policy's webhook can fail closed, so let Kyverno preempt ordinary
+  # workloads and keep one replica up at all times.
+  priorityClassName: system-cluster-critical
+  replicas: 2
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+    requiredDuringSchedulingIgnoredDuringExecution:
+    - labelSelector:
+        matchLabels:
+          app.kubernetes.io/component: admission-controller
+          app.kubernetes.io/instance: kyverno
+      topologyKey: kubernetes.io/hostname
+  # VPA sets the requests.
+  initContainer:
+    resources:
+  container:
+    resources:
+
+# While this is down, new resources wait to be generated.
+backgroundController:
+  priorityClassName: system-cluster-critical
+  resources:
+  # Each policy's directory grants the permissions it needs, so drop the
+  # chart's cluster-wide write access to roles, ConfigMaps, ingresses and more.
+  rbac:
+    coreClusterRole:
+      extraResources: []
+
+cleanupController:
+  enabled: false
+
+reportsController:
+  enabled: false
+
+# Helm hook jobs, which Argo CD and kubectl apply don't need.
+webhooksCleanup:
+  enabled: false

@@ -21,5 +21,27 @@ mountOptions:
 - discard
 
 
+---
+# Source: democratic-csi/templates/storage-classes.yaml
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: synology-iscsi-volsync
+  labels:
+    app.kubernetes.io/name: democratic-csi
+    app.kubernetes.io/instance: democratic-csi
+    app.kubernetes.io/managed-by: Helm
+provisioner: org.democratic-csi.synology-iscsi
+reclaimPolicy: 
+allowVolumeExpansion: 
+volumeBindingMode: 
+
+parameters:
+  fsType: "ext4"
+  uniqueName: "true"
+
+# this loop is deeply connected to the loop for Secret creation below
+
+
 # this loop is deeply connected to the loop for secret parameter settings above
 

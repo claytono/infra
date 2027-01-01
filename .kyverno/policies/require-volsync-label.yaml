@@ -1,0 +1,26 @@
+---
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+
+metadata:
+  name: require-volsync-label
+
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    resourceRules:
+    - apiGroups: ['']
+      apiVersions: [v1]
+      operations: [CREATE, UPDATE]
+      resources: [persistentvolumeclaims]
+  matchConditions:
+  - name: synology-iscsi
+    expression: object.spec.?storageClassName.orValue('') == 'synology-iscsi'
+  validations:
+  - expression: >-
+      object.metadata.?labels[?'oneill.net/volsync'].orValue('') in
+      ['true', 'false']
+    message: >-
+      PVCs using the synology-iscsi storage class must set the label
+      oneill.net/volsync to 'true' to be backed up by VolSync, or to
+      'false' if they don't need a backup.

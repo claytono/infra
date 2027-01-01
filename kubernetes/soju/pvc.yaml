@@ -5,7 +5,7 @@ kind: PersistentVolumeClaim
 metadata:
   name: soju-data
   labels:
-    velero.io/backup: 'true'
+    oneill.net/volsync: 'true'
 
 spec:
   storageClassName: synology-iscsi

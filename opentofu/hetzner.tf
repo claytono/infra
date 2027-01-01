@@ -25,30 +25,6 @@ resource "random_password" "storage_box_xtal" {
   override_special = "^!$%()=?+#-.,:~*@{}_&"
 }
 
-resource "random_password" "storage_box_velero" {
-  length           = 32
-  min_lower        = 1
-  min_numeric      = 1
-  min_special      = 1
-  min_upper        = 1
-  override_special = "^!$%()=?+#-.,:~*@{}_&"
-}
-
-resource "random_password" "rclone_encryption" {
-  length  = 32
-  special = true
-}
-
-resource "random_password" "rclone_s3_secret" {
-  length  = 32
-  special = true
-}
-
-resource "random_password" "kopia_password" {
-  length  = 32
-  special = true
-}
-
 resource "hcloud_storage_box" "backups" {
   location         = "fsn1" # Falkenstein, Germany
   storage_box_type = "bx21" # 5 TB class
@@ -119,14 +95,23 @@ resource "hcloud_storage_box_subaccount" "xtal" {
   }
 }
 
-resource "hcloud_storage_box_subaccount" "velero" {
+resource "random_password" "storage_box_volsync" {
+  length           = 32
+  min_lower        = 1
+  min_numeric      = 1
+  min_special      = 1
+  min_upper        = 1
+  override_special = "^!$%()=?+#-.,:~*@{}_&"
+}
+
+# Its 1Password item is in volsync.tf.
+resource "hcloud_storage_box_subaccount" "volsync" {
   storage_box_id = hcloud_storage_box.backups.id
-  home_directory = "velero"
-  password       = random_password.storage_box_velero.result
-  description    = "velero kopia repo"
+  home_directory = "volsync"
+  password       = random_password.storage_box_volsync.result
+  description    = "volsync restic repos"
 
   access_settings = {
-    ssh_enabled          = true
     reachable_externally = true
     webdav_enabled       = true
   }
@@ -134,10 +119,10 @@ resource "hcloud_storage_box_subaccount" "velero" {
 
 locals {
   hetzner_storage_box_urls = {
-    parent = "https://${hcloud_storage_box.backups.server}"
-    main   = "https://${hcloud_storage_box_subaccount.main.server}"
-    xtal   = "https://${hcloud_storage_box_subaccount.xtal.server}"
-    velero = "https://${hcloud_storage_box_subaccount.velero.server}"
+    parent  = "https://${hcloud_storage_box.backups.server}"
+    main    = "https://${hcloud_storage_box_subaccount.main.server}"
+    xtal    = "https://${hcloud_storage_box_subaccount.xtal.server}"
+    volsync = "https://${hcloud_storage_box_subaccount.volsync.server}"
   }
 
   hetzner_restic_note_context = {
@@ -232,61 +217,10 @@ resource "onepassword_item" "hetzner_restic_xtal" {
   }
 }
 
-resource "onepassword_item" "hetzner_velero" {
-  vault      = data.onepassword_vault.infra.uuid
-  title      = "hetzner-velero"
-  url        = local.hetzner_storage_box_urls.velero
-  username   = hcloud_storage_box_subaccount.velero.username
-  password   = random_password.storage_box_velero.result
-  note_value = <<-EOF
-    Managed by OpenTofu.
-
-    This login item holds the raw Hetzner Storage Box WebDAV credentials and raw Velero rclone encryption password.
-    The companion secure note `hetzner-velero-rclone` stores `RCLONE_CONFIG_HETZNER_WEBDAV_VELERO_PASS` and `RCLONE_CONFIG_HETZNER_VELERO_PASSWORD`, which must be the literal output of `rclone obscure` for the corresponding raw values.
-    If the raw WebDAV or encryption password rotates, run `./scripts/bootstrap-secrets --apply rclone` to populate any missing companion fields.
-  EOF
-
-  section {
-    label = "credentials"
-
-    field {
-      label = "url"
-      value = local.hetzner_storage_box_urls.velero
-    }
-
-    field {
-      label = "RCLONE_ENCRYPTION_PASSWORD"
-      type  = "CONCEALED"
-      value = random_password.rclone_encryption.result
-    }
-
-    field {
-      label = "RCLONE_S3_ACCESS_KEY"
-      value = "velero"
-    }
-
-    field {
-      label = "RCLONE_S3_SECRET_KEY"
-      type  = "CONCEALED"
-      value = random_password.rclone_s3_secret.result
-    }
-
-    field {
-      label = "KOPIA_PASSWORD"
-      type  = "CONCEALED"
-      value = random_password.kopia_password.result
-    }
-  }
-}
-
 output "hetzner_storage_box_main_server" {
   value = hcloud_storage_box_subaccount.main.server
 }
 
 output "hetzner_storage_box_xtal_server" {
   value = hcloud_storage_box_subaccount.xtal.server
-}
-
-output "hetzner_storage_box_velero_server" {
-  value = hcloud_storage_box_subaccount.velero.server
 }

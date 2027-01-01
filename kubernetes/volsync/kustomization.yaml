@@ -1,0 +1,26 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: volsync
+
+resources:
+- namespace.yaml
+- helm/templates/clusterrole-manager.yaml
+- helm/templates/clusterrole-metrics-auth-role.yaml
+- helm/templates/clusterrole-metrics-reader.yaml
+- helm/templates/clusterrolebinding-manager.yaml
+- helm/templates/clusterrolebinding-metrics-auth.yaml
+- helm/templates/deployment-controller.yaml
+- helm/templates/role-leader-election.yaml
+- helm/templates/rolebinding-leader-election.yaml
+- helm/templates/service-metrics.yaml
+- helm/templates/serviceaccount.yaml
+- helm/templates/volsync.backube_replicationdestinations.yaml
+- helm/templates/volsync.backube_replicationsources.yaml
+- policies
+- rest-server
+- watchdog
+
+commonAnnotations:
+  argoManaged: 'true'

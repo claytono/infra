@@ -1,0 +1,24 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: volsync
+
+resources:
+- clusterrole.yaml
+- clusterrolebinding.yaml
+- cronjob.yaml
+- externalsecret.yaml
+- serviceaccount.yaml
+
+configMapGenerator:
+- name: watchdog-script
+  files:
+  - check-backups
+
+labels:
+
+- pairs:
+    app.kubernetes.io/name: watchdog
+    app.kubernetes.io/instance: volsync
+  includeSelectors: true

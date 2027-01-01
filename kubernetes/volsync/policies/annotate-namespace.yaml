@@ -1,0 +1,39 @@
+---
+# Lets VolSync's backup jobs run as root in the namespace of every volume that
+# has the oneill.net/volsync label, so they can read files owned by any user.
+# The annotation stays when the label is removed.
+apiVersion: policies.kyverno.io/v1
+kind: MutatingPolicy
+
+metadata:
+  name: volsync-annotate-namespace
+
+spec:
+  evaluation:
+    mutateExisting:
+      enabled: true
+  matchConstraints:
+    objectSelector:
+      matchLabels:
+        oneill.net/volsync: 'true'
+    resourceRules:
+    - apiGroups: ['']
+      apiVersions: [v1]
+      operations: [CREATE, UPDATE]
+      resources: [persistentvolumeclaims]
+  matchConditions:
+  - name: labeled
+    expression: object.metadata.?labels[?'oneill.net/volsync'].orValue('') == 'true'
+  - name: iscsi
+    expression: object.spec.?storageClassName.orValue('') == 'synology-iscsi'
+  targetMatchConstraints:
+    expression: resource.get('v1', 'namespaces', '', object.metadata.namespace)
+  mutations:
+  - patchType: ApplyConfiguration
+    applyConfiguration:
+      expression: >-
+        Object{
+          metadata: Object.metadata{
+            annotations: {"volsync.backube/privileged-movers": "true"}
+          }
+        }

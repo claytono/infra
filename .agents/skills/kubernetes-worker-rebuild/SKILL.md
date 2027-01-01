@@ -106,9 +106,6 @@ host name, such as `k4`), `<node-ip>` and `<amt-ip>`.
    kubectl get pods -A --no-headers | awk '$4=="Completed"{next} {split($3,a,"/"); if (a[1]!=a[2] || $4!="Running") print}'
    ```
 
-   A Velero `kopia-maintain` job that ran while `velero-encrypt` was moving can
-   fail with `no available server`; the next scheduled run succeeds.
-
 7. **GATE**: power off the node, then delete it. Power off first; a running
    kubelet re-registers a deleted node straight away.
 

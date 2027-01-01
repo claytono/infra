@@ -44,7 +44,7 @@ deploying them to the appropriate locations.
    secure notes:
    - `hetzner-restic-rclone` for restic main, restic xtal, and root WebDAV
      passwords
-   - `hetzner-velero-rclone`
+   - `hetzner-volsync-rclone`
 
 The rclone bootstrap target only fills missing fields. It does not rotate or
 rewrite existing values because `rclone obscure` is intentionally
@@ -64,5 +64,8 @@ reference companion fields that may not exist yet.
   - `ansible-vault-password` document
   - `1password-credentials.json` document
   - `external-secrets-token` document
-  - `hetzner-restic-main`, `hetzner-restic-xtal`, and `hetzner-velero` login
-    items
+  - `hetzner-storage-box-parent`, `hetzner-restic-main`, `hetzner-restic-xtal`,
+    and `hetzner-volsync` login items. OpenTofu creates these, but its plan
+    fails until the companion notes exist. For a new one, apply the login item
+    with `-target`, run `bootstrap-secrets --apply rclone`, then run OpenTofu
+    again.

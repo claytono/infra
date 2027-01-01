@@ -97,10 +97,15 @@ spec:
         volumeMounts:
         - name: data
           mountPath: /data
+        - name: vectors
+          mountPath: /vectors
       volumes:
       - name: data
         persistentVolumeClaim:
           claimName: msgvault-data
+      - name: vectors
+        persistentVolumeClaim:
+          claimName: msgvault-vectors
       - name: config
         configMap:
           name: msgvault-config

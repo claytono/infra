@@ -1,0 +1,197 @@
+---
+# Backs up every iSCSI volume that has the label oneill.net/volsync: "true",
+# once a day to fs2 and once a day to Hetzner.
+apiVersion: policies.kyverno.io/v1
+kind: GeneratingPolicy
+
+metadata:
+  name: volsync-create-backups
+
+spec:
+  # The hourly check writes every object twice at once, which conflicts without
+  # server-side apply.
+  useServerSideApply: true
+  evaluation:
+    generateExisting:
+      enabled: true
+    synchronize:
+      enabled: true
+    # Deleting this policy leaves the backups running.
+    orphanDownstreamOnPolicyDelete:
+      enabled: true
+  matchConstraints:
+    objectSelector:
+      matchLabels:
+        oneill.net/volsync: 'true'
+    resourceRules:
+    - apiGroups: ['']
+      apiVersions: [v1]
+      # Without UPDATE, any change to a labeled volume deletes its backups.
+      operations: [CREATE, UPDATE]
+      resources: [persistentvolumeclaims]
+  matchConditions:
+  # Repeats the selector, because Kyverno only deletes the generated objects
+  # when a condition stops matching. It must accept a volume with no labels.
+  - name: labeled
+    expression: object.metadata.?labels[?'oneill.net/volsync'].orValue('') == 'true'
+  - name: iscsi
+    expression: object.spec.?storageClassName.orValue('') == 'synology-iscsi'
+  variables:
+  - name: owner
+    expression: >-
+      [{
+        "apiVersion": "v1",
+        "kind": "PersistentVolumeClaim",
+        "name": object.metadata.name,
+        "uid": string(object.metadata.uid)
+      }]
+  - name: localRepository
+    expression: >-
+      "rest:http://rest-server.volsync.svc:8000/volsync/"
+      + object.metadata.namespace + "." + object.metadata.name
+  - name: remoteRepository
+    expression: >-
+      "rclone:hetzner_crypt_volsync:volsync/"
+      + object.metadata.namespace + "/" + object.metadata.name
+  # A time of day worked out from the volume's name, so the backups are spread
+  # out and each volume keeps the same time. Hetzner runs 12 hours after fs2.
+  - name: hash
+    expression: sha256(object.metadata.namespace + '/' + object.metadata.name)
+  - name: minute
+    expression: >-
+      ("0123456789abcdef".indexOf(variables.hash.charAt(0)) * 256
+      + "0123456789abcdef".indexOf(variables.hash.charAt(1)) * 16
+      + "0123456789abcdef".indexOf(variables.hash.charAt(2))) % 1440
+  - name: localSchedule
+    expression: >-
+      string(variables.minute % 60) + " " + string(variables.minute / 60) + " * * *"
+  - name: remoteSchedule
+    expression: >-
+      string(variables.minute % 60) + " " + string((variables.minute / 60 + 12) % 24) + " * * *"
+  generate:
+  - template:
+      interpolate: cel
+      value: |-
+        apiVersion: external-secrets.io/v1
+        kind: ExternalSecret
+        metadata:
+          name: (( object.metadata.name ))-volsync-local
+          namespace: (( object.metadata.namespace ))
+          ownerReferences: (( variables.owner ))
+        spec:
+          secretStoreRef:
+            name: production
+            kind: ClusterSecretStore
+          target:
+            template:
+              data:
+                RESTIC_REPOSITORY: (( variables.localRepository ))
+                RESTIC_PASSWORD: '{{ .restic }}'
+                RESTIC_REST_USERNAME: '{{ .username }}'
+                RESTIC_REST_PASSWORD: '{{ .password }}'
+          data:
+          - secretKey: restic
+            remoteRef:
+              key: resticprofile
+              property: RESTIC_PASSWORD
+          - secretKey: username
+            remoteRef:
+              key: volsync-local
+              property: username
+          - secretKey: password
+            remoteRef:
+              key: volsync-local
+              property: password
+        ---
+        apiVersion: external-secrets.io/v1
+        kind: ExternalSecret
+        metadata:
+          name: (( object.metadata.name ))-volsync-remote
+          namespace: (( object.metadata.namespace ))
+          ownerReferences: (( variables.owner ))
+        spec:
+          secretStoreRef:
+            name: production
+            kind: ClusterSecretStore
+          target:
+            template:
+              data:
+                RESTIC_REPOSITORY: (( variables.remoteRepository ))
+                RESTIC_PASSWORD: '{{ .restic }}'
+                RCLONE_BWLIMIT: 25M
+                RCLONE_CONFIG_HETZNER_WEBDAV_VOLSYNC_TYPE: webdav
+                RCLONE_CONFIG_HETZNER_WEBDAV_VOLSYNC_VENDOR: other
+                RCLONE_CONFIG_HETZNER_WEBDAV_VOLSYNC_URL: '{{ .url }}'
+                RCLONE_CONFIG_HETZNER_WEBDAV_VOLSYNC_USER: '{{ .username }}'
+                RCLONE_CONFIG_HETZNER_WEBDAV_VOLSYNC_PASS: '{{ .password }}'
+                RCLONE_CONFIG_HETZNER_CRYPT_VOLSYNC_TYPE: crypt
+                RCLONE_CONFIG_HETZNER_CRYPT_VOLSYNC_REMOTE: 'hetzner_webdav_volsync:'
+                RCLONE_CONFIG_HETZNER_CRYPT_VOLSYNC_PASSWORD: '{{ .crypt }}'
+                RCLONE_CONFIG_HETZNER_CRYPT_VOLSYNC_PASSWORD2: '{{ .crypt2 }}'
+          data:
+          - secretKey: restic
+            remoteRef:
+              key: resticprofile
+              property: RESTIC_PASSWORD
+          - secretKey: url
+            remoteRef:
+              key: hetzner-volsync
+              property: url
+          - secretKey: username
+            remoteRef:
+              key: hetzner-volsync
+              property: username
+          - secretKey: password
+            remoteRef:
+              key: hetzner-volsync-rclone
+              property: RCLONE_CONFIG_HETZNER_WEBDAV_VOLSYNC_PASS
+          - secretKey: crypt
+            remoteRef:
+              key: resticprofile-rclone
+              property: RCLONE_CONFIG_CRYPT_PASSWORD
+          - secretKey: crypt2
+            remoteRef:
+              key: resticprofile-rclone
+              property: RCLONE_CONFIG_CRYPT_PASSWORD2
+        ---
+        apiVersion: volsync.backube/v1alpha1
+        kind: ReplicationSource
+        metadata:
+          name: (( object.metadata.name ))-local
+          namespace: (( object.metadata.namespace ))
+          ownerReferences: (( variables.owner ))
+        spec:
+          sourcePVC: (( object.metadata.name ))
+          trigger:
+            schedule: (( variables.localSchedule ))
+          restic:
+            repository: (( object.metadata.name ))-volsync-local
+            copyMethod: Snapshot
+            storageClassName: synology-iscsi-volsync
+            volumeSnapshotClassName: synology-iscsi-snapshots
+            cacheStorageClassName: nfs-csi-slow
+            retain:
+              daily: 14
+              weekly: 5
+              monthly: 6
+        ---
+        apiVersion: volsync.backube/v1alpha1
+        kind: ReplicationSource
+        metadata:
+          name: (( object.metadata.name ))-remote
+          namespace: (( object.metadata.namespace ))
+          ownerReferences: (( variables.owner ))
+        spec:
+          sourcePVC: (( object.metadata.name ))
+          trigger:
+            schedule: (( variables.remoteSchedule ))
+          restic:
+            repository: (( object.metadata.name ))-volsync-remote
+            copyMethod: Snapshot
+            storageClassName: synology-iscsi-volsync
+            volumeSnapshotClassName: synology-iscsi-snapshots
+            cacheStorageClassName: nfs-csi-slow
+            retain:
+              daily: 14
+              weekly: 5
+              monthly: 6

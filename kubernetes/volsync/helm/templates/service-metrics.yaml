@@ -1,0 +1,20 @@
+---
+# Source: volsync/templates/service-metrics.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: volsync-metrics
+  labels:
+    control-plane: volsync-controller
+    app.kubernetes.io/name: volsync
+    app.kubernetes.io/instance: volsync
+    app.kubernetes.io/version: "0.17.0"
+    app.kubernetes.io/managed-by: Helm
+spec:
+  ports:
+  - name: https
+    port: 8443
+    targetPort: 8443
+  selector:
+    control-plane: volsync-controller
+

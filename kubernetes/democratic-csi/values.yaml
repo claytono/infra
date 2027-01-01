@@ -32,6 +32,11 @@ storageClasses:
     fsType: ext4
   mountOptions:
   - discard
+# For the temporary copies VolSync backs up from
+- name: synology-iscsi-volsync
+  parameters:
+    fsType: ext4
+    uniqueName: 'true'
 
 volumeSnapshotClasses:
 - name: synology-iscsi-snapshots

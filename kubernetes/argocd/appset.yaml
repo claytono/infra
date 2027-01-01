@@ -43,7 +43,9 @@ spec:
           (eq (index .path.segments 1) "external-secrets")
           (eq (index .path.segments 1) "cloudnative-pg")
           (eq (index .path.segments 1) "argocd")
-          (eq (index .path.segments 1) "vmoperator") }}true{{ else }}false{{ end }}
+          (eq (index .path.segments 1) "vmoperator")
+          (eq (index .path.segments 1) "volsync")
+          (eq (index .path.segments 1) "kyverno") }}true{{ else }}false{{ end }}
         - RespectIgnoreDifferences=true
       ignoreDifferences:
       # The Tailscale operator rewrites cluster-egress Services from the

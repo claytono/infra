@@ -25,6 +25,16 @@ enabled = true
 
 [vector]
 enabled = true
+# The semantic search index has its own volume, msgvault-vectors, which is
+# not backed up: the file is large, changes as mail is indexed, and can be
+# rebuilt from the mail in /data. VolSync can't exclude a single file.
+#
+# If it is lost, or /data is restored from a backup, msgvault still starts,
+# syncs and does word searches. Semantic search needs a rebuild, which
+# doesn't start by itself and takes about four days:
+#   kubectl -n msgvault exec deploy/msgvault -- \
+#     msgvault embeddings build --full-rebuild --yes
+db_path = "/vectors/vectors.db"
 
 [vector.embeddings]
 endpoint = "http://hajnal-ai.tailscale.svc.cluster.local:11234/v1"

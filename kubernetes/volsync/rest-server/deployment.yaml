@@ -1,0 +1,54 @@
+---
+# Serves the local VolSync restic repositories. Unlike the rest-server in
+# kubernetes/restic, it is not append-only, because VolSync prunes its own
+# repositories. It has no Ingress, so only pods in the cluster can reach it.
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: rest-server
+
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: rest-server
+      app.kubernetes.io/instance: volsync
+  template:
+    metadata:
+      annotations:
+        prometheus.io/scrape: 'true'
+        prometheus.io/port: '8000'
+        prometheus.io/path: /metrics
+        reloader.stakater.com/auto: 'true'
+    spec:
+      containers:
+      - name: rest-server
+        image: restic/rest-server:0.15.0@sha256:5922067eb6f1ed8a632bc56101677ab4968a3b88a28806423e95ebb5eeecdebb
+        env:
+        - name: OPTIONS
+          value: --path /repos --private-repos --prometheus --prometheus-no-auth
+        - name: PASSWORD_FILE
+          value: /etc/htpasswd/.htpasswd
+        ports:
+        - name: http
+          containerPort: 8000
+        volumeMounts:
+        - name: repos
+          mountPath: /repos
+        - name: htpasswd
+          mountPath: /etc/htpasswd
+          readOnly: true
+        readinessProbe:
+          httpGet:
+            path: /metrics
+            port: http
+      volumes:
+      # The daily Hetzner job excludes /volume2/backups/restic, so these
+      # repositories stay on fs2.
+      - name: repos
+        nfs:
+          server: fs2.oneill.net
+          path: /volume2/backups/restic/volsync
+      - name: htpasswd
+        secret:
+          secretName: rest-server-htpasswd

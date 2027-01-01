@@ -5,7 +5,7 @@ kind: PersistentVolumeClaim
 metadata:
   name: unifi-protect-backup-db
   labels:
-    velero.io/backup: 'true'
+    oneill.net/volsync: 'true'
 
 spec:
   storageClassName: synology-iscsi

@@ -1,0 +1,54 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: kyverno
+
+resources:
+- namespace.yaml
+- helm/charts/crds/templates/kyverno.io/kyverno.io_cleanuppolicies.yaml
+- helm/charts/crds/templates/kyverno.io/kyverno.io_clustercleanuppolicies.yaml
+- helm/charts/crds/templates/kyverno.io/kyverno.io_clusterpolicies.yaml
+- helm/charts/crds/templates/kyverno.io/kyverno.io_globalcontextentries.yaml
+- helm/charts/crds/templates/kyverno.io/kyverno.io_policies.yaml
+- helm/charts/crds/templates/kyverno.io/kyverno.io_policyexceptions.yaml
+- helm/charts/crds/templates/kyverno.io/kyverno.io_updaterequests.yaml
+- helm/charts/crds/templates/reports.kyverno.io/reports.kyverno.io_clusterephemeralreports.yaml
+- helm/charts/crds/templates/reports.kyverno.io/reports.kyverno.io_ephemeralreports.yaml
+- helm/charts/crds/templates/wgpolicyk8s.io/wgpolicyk8s.io_clusterpolicyreports.yaml
+- helm/charts/crds/templates/wgpolicyk8s.io/wgpolicyk8s.io_policyreports.yaml
+- helm/charts/kyverno-api/templates/crds/policies.kyverno.io_deletingpolicies.yaml
+- helm/charts/kyverno-api/templates/crds/policies.kyverno.io_generatingpolicies.yaml
+- helm/charts/kyverno-api/templates/crds/policies.kyverno.io_imagevalidatingpolicies.yaml
+- helm/charts/kyverno-api/templates/crds/policies.kyverno.io_mutatingpolicies.yaml
+- helm/charts/kyverno-api/templates/crds/policies.kyverno.io_namespaceddeletingpolicies.yaml
+- helm/charts/kyverno-api/templates/crds/policies.kyverno.io_namespacedgeneratingpolicies.yaml
+- helm/charts/kyverno-api/templates/crds/policies.kyverno.io_namespacedimagevalidatingpolicies.yaml
+- helm/charts/kyverno-api/templates/crds/policies.kyverno.io_namespacedmutatingpolicies.yaml
+- helm/charts/kyverno-api/templates/crds/policies.kyverno.io_namespacedvalidatingpolicies.yaml
+- helm/charts/kyverno-api/templates/crds/policies.kyverno.io_policyexceptions.yaml
+- helm/charts/kyverno-api/templates/crds/policies.kyverno.io_validatingpolicies.yaml
+- helm/templates/admission-controller/clusterrole.yaml
+- helm/templates/admission-controller/clusterrolebinding.yaml
+- helm/templates/admission-controller/deployment.yaml
+- helm/templates/admission-controller/poddisruptionbudget.yaml
+- helm/templates/admission-controller/role.yaml
+- helm/templates/admission-controller/rolebinding.yaml
+- helm/templates/admission-controller/service.yaml
+- helm/templates/admission-controller/serviceaccount.yaml
+- helm/templates/background-controller/clusterrole.yaml
+- helm/templates/background-controller/clusterrolebinding.yaml
+- helm/templates/background-controller/deployment.yaml
+- helm/templates/background-controller/role.yaml
+- helm/templates/background-controller/rolebinding.yaml
+- helm/templates/background-controller/service.yaml
+- helm/templates/background-controller/serviceaccount.yaml
+- helm/templates/config/configmap.yaml
+- helm/templates/config/metricsconfigmap.yaml
+- helm/templates/rbac/policies.yaml
+- helm/templates/rbac/policyreports.yaml
+- helm/templates/rbac/reports.yaml
+- helm/templates/rbac/updaterequests.yaml
+
+commonAnnotations:
+  argoManaged: 'true'
