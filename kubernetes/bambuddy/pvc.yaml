@@ -7,7 +7,6 @@ metadata:
   namespace: bambuddy
   labels:
     app.kubernetes.io/name: bambuddy
-    velero.io/backup: 'true'
 
 spec:
   accessModes:

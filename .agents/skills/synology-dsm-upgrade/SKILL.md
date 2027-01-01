@@ -144,25 +144,27 @@ export.
     scripts/iscsi-storage status
     ssh p1 sudo qm list
     kubectl get cronjobs -A -o custom-columns=NS:.metadata.namespace,NAME:.metadata.name,SCHEDULE:.spec.schedule,TZ:.spec.timeZone
-    kubectl -n velero get schedules -o custom-columns=NAME:.metadata.name,SCHEDULE:.spec.schedule,PAUSED:.spec.paused
+    kubectl get replicationsources -A
+    kubectl -n volsync get deploy volsync
     ```
 
     For each VM `qm list` shows as `running`, check
     `ssh p1 sudo qm config <vmid>` for a disk on `proxmox-ssd:`. Expect k1
-    (VMID 134) as the only running VM on `proxmox-ssd`. If `daily-iscsi-backups`
-    is already paused, stop and ask the user.
+    (VMID 134) as the only running VM on `proxmox-ssd`. If the `volsync`
+    deployment is already scaled to 0, stop and ask the user.
 
 **GATE 1**: present the target version, release-note highlights, the precheck
-result, the inventory and the next scheduled run of each CronJob and Velero
-schedule. Ask the user to confirm starting the disruption.
+result, the inventory and the next scheduled run of each CronJob and VolSync
+backup. Ask the user to confirm starting the disruption.
 
 ## Phase 2: Quiesce
 
-11. Pause Velero and suspend every CronJob that is not already suspended, saving
-    the list:
+11. Stop VolSync from starting backups and suspend every CronJob that is not
+    already suspended, saving the list:
 
     ```bash
-    kubectl -n velero patch schedule daily-iscsi-backups --type merge -p '{"spec":{"paused":true}}'
+    kubectl -n volsync scale deploy/volsync --replicas=0
+    kubectl -n volsync wait --for=delete pod -l app.kubernetes.io/name=volsync --timeout=60s
     kubectl get cronjobs -A -o json | jq -r '.items[] | select(.spec.suspend != true) | "\(.metadata.namespace) \(.metadata.name)"' > .tmp/dsm-upgrade/cronjobs.txt
     while read -r ns n; do kubectl -n "$ns" patch cronjob "$n" -p '{"spec":{"suspend":true}}'; done < .tmp/dsm-upgrade/cronjobs.txt
     kubectl get pods -A -l batch.kubernetes.io/job-name --field-selector status.phase!=Succeeded,status.phase!=Failed
@@ -293,7 +295,7 @@ DSM, which cannot be downgraded. Ask for the go-ahead.
 
     ```bash
     while read -r ns n; do kubectl -n "$ns" patch cronjob "$n" -p '{"spec":{"suspend":false}}'; done < .tmp/dsm-upgrade/cronjobs.txt
-    kubectl -n velero patch schedule daily-iscsi-backups --type merge -p '{"spec":{"paused":false}}'
+    kubectl -n volsync scale deploy/volsync --replicas=1
     ```
 
 22. Report: old and new version, the time fs2 was down (from step 16), any
@@ -326,12 +328,3 @@ agreement:
 ```bash
 ssh k3 "sudo iscsiadm -m node -T $T -p fs2.oneill.net:3260 --logout && sudo iscsiadm -m node -T $T -p fs2.oneill.net:3260 -o delete"
 ```
-
-## Known noise
-
-- During the nightly Velero backup, nodes log `session recovery timed out` and
-  `EXT4-fs ... Remounting filesystem read-only` for targets named
-  `csi.velero-daily-iscsi-backups-*`. These are Velero's temporary snapshot
-  clones, not application volumes.
-- The fs2 console logs thousands of `iSCSI Login negotiation failed` lines in
-  the same hour, also from Velero clone creation.

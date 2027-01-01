@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Ping Healthchecks if every enrolled volume has recent VolSync backups."""
+
+import json
+import os
+import ssl
+import sys
+import urllib.request
+from datetime import UTC, datetime, timedelta
+
+SERVICE_ACCOUNT = "/var/run/secrets/kubernetes.io/serviceaccount"
+LABEL = "oneill.net/volsync"
+STORAGE_CLASS = "synology-iscsi"
+ANNOTATION = "volsync.backube/privileged-movers"
+COPIES = ("local", "remote")
+
+
+def list_all(path: str) -> list[dict]:
+    with open(f"{SERVICE_ACCOUNT}/token") as token:
+        headers = {"Authorization": f"Bearer {token.read()}"}
+    context = ssl.create_default_context(cafile=f"{SERVICE_ACCOUNT}/ca.crt")
+    request = urllib.request.Request(
+        f"https://kubernetes.default.svc{path}", headers=headers
+    )
+    with urllib.request.urlopen(request, timeout=30, context=context) as response:
+        return json.load(response)["items"]
+
+
+def find_problems(
+    volumes: list[dict],
+    sources: list[dict],
+    namespaces: list[dict],
+    now: datetime,
+    max_age: timedelta,
+) -> list[str]:
+    source_by_name = {
+        (s["metadata"]["namespace"], s["metadata"]["name"]): s for s in sources
+    }
+    annotated = {
+        n["metadata"]["name"]
+        for n in namespaces
+        if n["metadata"].get("annotations", {}).get(ANNOTATION) == "true"
+    }
+
+    if not volumes:
+        return ["no enrolled volumes found"]
+
+    problems = []
+    for volume in volumes:
+        namespace = volume["metadata"]["namespace"]
+        name = volume["metadata"]["name"]
+        if namespace not in annotated:
+            problems.append(f"{namespace}: missing the {ANNOTATION} annotation")
+        for copy in COPIES:
+            source = source_by_name.get((namespace, f"{name}-{copy}"))
+            if source is None:
+                problems.append(f"{namespace}/{name}: no {copy} backup set up")
+                continue
+            last_sync = source.get("status", {}).get("lastSyncTime")
+            # A new volume gets the same time to finish its first backup.
+            since = last_sync or source["metadata"]["creationTimestamp"]
+            age = now - datetime.fromisoformat(since)
+            if age > max_age:
+                hours = int(age.total_seconds() // 3600)
+                what = "last backup" if last_sync else "no backup yet, set up"
+                problems.append(f"{namespace}/{name}: {copy}: {what} {hours} hours ago")
+    return sorted(set(problems))
+
+
+def main() -> int:
+    max_age = timedelta(hours=float(os.environ["MAX_AGE_HOURS"]))
+    volumes = [
+        v
+        for v in list_all(
+            f"/api/v1/persistentvolumeclaims?labelSelector={LABEL}%3Dtrue"
+        )
+        if v["spec"].get("storageClassName") == STORAGE_CLASS
+    ]
+    problems = find_problems(
+        volumes,
+        list_all("/apis/volsync.backube/v1alpha1/replicationsources"),
+        list_all("/api/v1/namespaces"),
+        datetime.now(UTC),
+        max_age,
+    )
+    if problems:
+        print("Not pinging Healthchecks:", *problems, sep="\n  ")
+        return 1
+
+    message = f"All {len(volumes)} enrolled volumes have recent backups"
+    ping_key = os.environ["HEALTHCHECK_PING_KEY"]
+    urllib.request.urlopen(
+        f"https://hc.k.oneill.net/ping/{ping_key}/volsync-coverage",
+        data=message.encode(),
+        timeout=30,
+    ).close()
+    print(message)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

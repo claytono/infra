@@ -37,8 +37,8 @@ metadata:
   place where possible, during its 1–5 AM maintenance window
   (`kubernetes/vpa/`).
 - `Initial`: for cluster-critical namespaces (metallb-system, traefik,
-  external-secrets, and the four below) and Plex. VPA sets requests when a pod
-  is created and never touches it afterwards.
+  external-secrets, kyverno, and the four below) and Plex. VPA sets requests
+  when a pod is created and never touches it afterwards.
 
 ## When VPA is down
 

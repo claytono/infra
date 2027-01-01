@@ -5,7 +5,7 @@ kind: PersistentVolumeClaim
 metadata:
   name: qui-config
   labels:
-    velero.io/backup: 'true'
+    oneill.net/volsync: 'true'
 
 spec:
   accessModes:

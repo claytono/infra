@@ -44,7 +44,7 @@ spec:
           resticprofile-hetzner-snapshot-sets hasn't pushed {{ $labels.repository }}'s
           sets for two days, so ResticSnapshotSetStale can't see them
     # The Storage Box holds 5 TiB, shared by both restic repositories and
-    # Velero; rclone-exporter measures each. A prune briefly needs room for
+    # VolSync; rclone-exporter measures each. A prune briefly needs room for
     # the packs it rewrites, about 235 GiB for xtal, before it frees any.
     # The exporter's probes sometimes time out, so this takes each remote's
     # largest size over the last day.

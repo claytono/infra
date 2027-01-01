@@ -1,0 +1,19 @@
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+
+metadata:
+  name: msgvault-vectors
+  namespace: msgvault
+  labels:
+    # Rebuildable from msgvault-data; see db_path in config.toml.
+    oneill.net/volsync: 'false'
+
+spec:
+  accessModes:
+  - ReadWriteOnce
+  # SQLite must not live on NFS.
+  storageClassName: synology-iscsi
+  resources:
+    requests:
+      storage: 20Gi

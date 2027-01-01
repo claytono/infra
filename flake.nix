@@ -205,7 +205,6 @@
               efficient-compression-tool
               jq
               kubernetes-helm
-              kopia
               kubeconform
               kubecolor
               kubectl
@@ -221,7 +220,6 @@
               skopeo
               tflint
               uv
-              velero
               yamlfix
               yq-go
               go-unifi-mcp.packages.${pkgs.stdenv.hostPlatform.system}.default

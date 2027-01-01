@@ -6,8 +6,7 @@ metadata:
   name: msgvault-data
   namespace: msgvault
   labels:
-    # The archive is rebuildable from Fastmail.
-    velero.io/backup: 'false'
+    oneill.net/volsync: 'true'
 
 spec:
   accessModes:

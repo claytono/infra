@@ -131,8 +131,8 @@ Watch the Semaphore job, then run the checks in
    traefik, argocd, vpa, descheduler, external-dns, external-secrets,
    cert-manager, kube-state-metrics, metrics-server, democratic-csi,
    csi-driver-nfs (`kubernetes/0-nfs-csi-driver`), volume-snapshot-controller,
-   velero, cloudnative-pg, node-feature-discovery, nvidia-device-plugin, spegel,
-   tailscale-operator, reloader, and containerd.
+   volsync, kyverno, cloudnative-pg, node-feature-discovery,
+   nvidia-device-plugin, spegel, tailscale-operator, reloader, and containerd.
 
 3. **Check the kubeadm config API version.** If it has changed (e.g., v1beta3 →
    v1beta4), update `ansible/roles/kubeadm/templates/kubeadm.conf.j2` to match.

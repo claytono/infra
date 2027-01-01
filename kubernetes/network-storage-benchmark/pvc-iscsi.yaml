@@ -5,7 +5,7 @@ kind: PersistentVolumeClaim
 metadata:
   name: network-storage-benchmark-iscsi
   labels:
-    velero.io/backup: 'false'
+    oneill.net/volsync: 'false'
 
 spec:
   accessModes:

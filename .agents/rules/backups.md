@@ -2,9 +2,9 @@
 
 Restic, managed through resticprofile, is the standard backup system across the
 homelab. It protects Ansible-managed hosts and Kubernetes NFS storage mounted
-into the Kubernetes Restic job. Velero backs up labeled Kubernetes resources and
-provides CSI snapshot coverage for iSCSI PVCs. Application-native backup
-mechanisms provide additional coverage where they are configured.
+into the Kubernetes Restic job. VolSync backs up labeled iSCSI PVCs, also with
+Restic. Application-native backup mechanisms provide additional coverage where
+they are configured.
 
 ## Ansible-Managed Hosts
 
@@ -73,17 +73,35 @@ The `kubernetes/got-your-back` full and incremental jobs store Gmail backups in
 the `got-your-back-data` NFS PVC. Its underlying NFS data is included through
 the Restic job's `/source/k8s-pv` mount.
 
-The `daily-iscsi-backups` Velero schedule selects Kubernetes resources labeled
-`velero.io/backup: 'true'`; those labels are currently applied to PVCs. Volumes
-using the `synology-iscsi` storage class use the Synology iSCSI snapshot class,
-while the volume policy skips the `nfs`, `nfs-csi`, and `nfs-csi-slow` storage
-classes. NFS PVC data is protected by Restic rather than Velero. Velero moves
-snapshot data through `rclone-s3-velero.k.oneill.net`, an rclone S3 gateway that
-writes to the Hetzner Storage Box over SFTP, into an encrypted repository; the
-CSI snapshot class itself has a `Delete` retention policy. Recovery therefore
-depends on the encrypted off-site repository and its credentials, not on a
-retained Synology snapshot. The Velero configuration is under
-`kubernetes/velero/`.
+## iSCSI Volumes
+
+Every PVC that uses the `synology-iscsi` storage class sets the label
+`oneill.net/volsync`: `'true'` to be backed up, `'false'` if it doesn't need to
+be. `.kyverno/policies/require-volsync-label.yaml` enforces this in CI.
+
+For each PVC labeled `'true'`, Kyverno creates two VolSync `ReplicationSource`
+objects and the secrets they use
+(`kubernetes/volsync/policies/create-backups.yaml`). Each runs once a day, from
+a temporary snapshot copy of the volume, into its own Restic repository:
+
+- `<pvc>-local` goes to fs2, under `/volume2/backups/restic/volsync`, through
+  the rest-server in `kubernetes/volsync/rest-server/`.
+- `<pvc>-remote` goes to the Hetzner Storage Box, encrypted with rclone crypt.
+
+Every PVC gets the same schedule and retention. Change them in the policy, not
+on the generated objects, which Kyverno restores. VolSync can't exclude files;
+move data that shouldn't be backed up to its own PVC, as `kubernetes/msgvault/`
+does.
+
+Removing the label deletes the backup objects but not the repositories or the
+cache folders on fs2. Delete those by hand.
+
+A backup that is killed can leave a lock in its repository. Later backups still
+save data but report failure until the lock is removed with
+`restic unlock --remove-all`.
+
+An hourly job in `kubernetes/volsync/watchdog/` pings the `volsync-coverage`
+health check while every labeled PVC has a recent backup in both places.
 
 ## Monitoring and Credentials
 

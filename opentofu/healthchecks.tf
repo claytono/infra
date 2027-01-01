@@ -147,13 +147,14 @@ resource "healthchecksio_check" "rsnapshot_monthly" {
   channels = [data.healthchecksio_channel.selfhosted_email.id]
 }
 
-# Velero daily backup validation
-resource "healthchecksio_check" "velero_daily" {
+# VolSync backup coverage - pinged hourly while every enrolled volume has a
+# recent local and remote backup
+resource "healthchecksio_check" "volsync_coverage" {
   provider = healthchecksio.selfhosted
 
-  name     = "velero-daily-backup"
-  desc     = "Daily Velero backup validation"
-  tags     = ["backup", "kubernetes", "velero"]
+  name     = "volsync-coverage"
+  desc     = "Every enrolled volume has recent VolSync backups"
+  tags     = ["backup", "kubernetes", "volsync"]
   timeout  = 86400 # 1 day
   grace    = 86400 # 1 day
   channels = [data.healthchecksio_channel.selfhosted_email.id]

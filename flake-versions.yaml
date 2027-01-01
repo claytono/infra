@@ -12,7 +12,6 @@ curl: 8.23.0
 efficient-compression-tool: 0.9.5
 go-unifi-mcp: 916a4a19a76691d296332ca8721aea96fbd2a5e9
 jq: 1.8.2
-kopia: 0.23.1
 kubecolor: 0.9.0
 kubeconform: 0.8.0
 kubectl: 1.37.4
@@ -31,6 +30,5 @@ rclone: 1.76.1
 skopeo: 1.25.2
 tflint: 0.66.0
 uv: 0.13.13
-velero: 1.19.0
 yamlfix: 1.19.1
 yq-go: 4.54.1

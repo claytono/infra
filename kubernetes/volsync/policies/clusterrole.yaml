@@ -1,0 +1,22 @@
+---
+# What Kyverno's background controller needs for the policies in this directory.
+# The label below adds these rules to its kyverno:background-controller role,
+# so this needs no binding.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+
+metadata:
+  name: kyverno:volsync-policies
+  labels:
+    rbac.kyverno.io/aggregate-to-background-controller: 'true'
+
+rules:
+- apiGroups: [volsync.backube]
+  resources: [replicationsources]
+  verbs: [get, list, watch, create, update, patch, delete]
+- apiGroups: [external-secrets.io]
+  resources: [externalsecrets]
+  verbs: [get, list, watch, create, update, patch, delete]
+- apiGroups: ['']
+  resources: [namespaces]
+  verbs: [update, patch]

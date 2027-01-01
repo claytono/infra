@@ -1,0 +1,41 @@
+---
+# Pings the volsync-coverage health check (opentofu/healthchecks.tf) while every
+# enrolled volume has recent backups. It never reports a failure; the health
+# check alerts when the pings stop.
+apiVersion: batch/v1
+kind: CronJob
+
+metadata:
+  name: watchdog
+
+spec:
+  schedule: 7 * * * *
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      # The next hourly run is the retry.
+      backoffLimit: 0
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          serviceAccountName: watchdog
+          restartPolicy: Never
+          containers:
+          - name: watchdog
+            image: ghcr.io/astral-sh/uv:python3.15-trixie-slim@sha256:864fec3566dc96fed76c6cc5aeb3b7d4f508f857b9ab976f418afcc502baafcf
+            command: [/usr/local/bin/python3, /scripts/check-backups]
+            env:
+            - name: MAX_AGE_HOURS
+              value: '26'
+            - name: HEALTHCHECK_PING_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: healthchecks
+                  key: HEALTHCHECK_PING_KEY
+            volumeMounts:
+            - name: script
+              mountPath: /scripts
+          volumes:
+          - name: script
+            configMap:
+              name: watchdog-script
