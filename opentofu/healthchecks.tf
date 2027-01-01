@@ -87,30 +87,6 @@ resource "healthchecksio_check" "mbsync" {
   channels = [data.healthchecksio_channel.selfhosted_email.id]
 }
 
-# Got Your Back - full weekly Gmail backup
-resource "healthchecksio_check" "gyb_full" {
-  provider = healthchecksio.selfhosted
-
-  name     = "got-your-back-full"
-  desc     = "Weekly full Gmail backup via Got Your Back"
-  tags     = ["backup", "kubernetes", "gyb"]
-  timeout  = 604800 # 7 days
-  grace    = 86400  # 1 day
-  channels = [data.healthchecksio_channel.selfhosted_email.id]
-}
-
-# Got Your Back - incremental backup every 4 hours
-resource "healthchecksio_check" "gyb_incremental" {
-  provider = healthchecksio.selfhosted
-
-  name     = "got-your-back-incremental"
-  desc     = "Incremental Gmail backup via Got Your Back"
-  tags     = ["backup", "kubernetes", "gyb"]
-  timeout  = 28800 # 8 hours (allows one missed run)
-  grace    = 14400 # 4 hours
-  channels = [data.healthchecksio_channel.selfhosted_email.id]
-}
-
 # rsnapshot daily backup
 resource "healthchecksio_check" "rsnapshot_daily" {
   provider = healthchecksio.selfhosted

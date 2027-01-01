@@ -69,10 +69,6 @@ The `kubernetes/rsnapshot` CronJobs pull UDM Pro backups into
 `/volume2/backups/rsnapshot`. The same `/source/backups` Restic mount includes
 those snapshots in the off-site Hetzner backup.
 
-The `kubernetes/got-your-back` full and incremental jobs store Gmail backups in
-the `got-your-back-data` NFS PVC. Its underlying NFS data is included through
-the Restic job's `/source/k8s-pv` mount.
-
 ## iSCSI Volumes
 
 Every PVC that uses the `synology-iscsi` storage class sets the label
