@@ -1,0 +1,15 @@
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+
+# MinusPod writes a daily copy of its database here (Settings > Data and
+# security > Scheduled backups), and the Hetzner Restic job backs it up.
+metadata:
+  name: minuspod-backups
+
+spec:
+  accessModes:
+  - ReadWriteOnce
+  resources:
+    requests:
+      storage: 5Gi

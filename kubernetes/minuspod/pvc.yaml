@@ -5,7 +5,8 @@ kind: PersistentVolumeClaim
 metadata:
   name: minuspod-data
   labels:
-    oneill.net/volsync: 'true'
+    # Only the database needs a backup; see pvc-backups.yaml.
+    oneill.net/volsync: 'false'
 
 spec:
   accessModes:

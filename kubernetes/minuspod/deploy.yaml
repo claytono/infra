@@ -105,7 +105,12 @@ spec:
         volumeMounts:
         - name: data
           mountPath: /app/data
+        - name: backups
+          mountPath: /app/data/backups
       volumes:
       - name: data
         persistentVolumeClaim:
           claimName: minuspod-data
+      - name: backups
+        persistentVolumeClaim:
+          claimName: minuspod-backups
