@@ -64,9 +64,12 @@ script:
     - variables:
         # Hotplugs the VRRoom accepted so far.
         hotplugs_sent: 0
-    # Up to 3 hotplugs. A fourth pass only records that they did not help.
+        # A hotplug does not always clear No Signal, and another one costs
+        # nothing while the TV is stuck on it.
+        max_hotplugs: 6
+    # One pass per hotplug. A last pass only records that they did not help.
     - repeat:
-        count: 4
+        count: '{{ max_hotplugs + 1 }}'
         sequence:
         - variables:
             attempt: '{{ repeat.index }}'
@@ -224,14 +227,14 @@ script:
           - stop: Watch PC is not running or the PC's video is not reaching the VRRoom
         - if:
           - condition: template
-            value_template: '{{ attempt > 3 }}'
+            value_template: '{{ attempt > max_hotplugs }}'
           then:
           - service: logbook.log
             data:
               name: HDFury VRRoom
               entity_id: sensor.hdfury_vrroom_status
               message: >-
-                gave up after 3 hotplug attempts ({{ hotplugs_sent }} sent) with the
+                gave up after {{ max_hotplugs }} hotplug attempts ({{ hotplugs_sent }} sent) with the
                 TV still showing No Signal
           - service: script.turn_on
             target:
@@ -239,9 +242,9 @@ script:
             data:
               variables:
                 message: >-
-                  gave up after 3 hotplug attempts ({{ hotplugs_sent }} sent), the TV
+                  gave up after {{ max_hotplugs }} hotplug attempts ({{ hotplugs_sent }} sent), the TV
                   still shows No Signal.
-          - stop: The TV still shows No Signal after 3 hotplug attempts
+          - stop: The TV still shows No Signal after every hotplug attempt
         # A request that raises leaves the response variable as it was, so
         # clear the last pass's response first.
         - variables:
@@ -263,7 +266,7 @@ script:
             entity_id: sensor.hdfury_vrroom_status
             message: >-
               {% if hotplug_ok %}
-              sent hotplug {{ attempt }} of 3 because the TV showed No Signal
+              sent hotplug {{ attempt }} of {{ max_hotplugs }} because the TV showed No Signal
               {% else %}
               failed to send a hotplug for No Signal on the TV (status: {{ hotplug_status }})
               {% endif %}
@@ -274,7 +277,7 @@ script:
             variables:
               message: >-
                 {% if hotplug_ok %}
-                the TV was stuck on No Signal, sent VRRoom hotplug {{ attempt }} of 3.
+                the TV was stuck on No Signal, sent VRRoom hotplug {{ attempt }} of {{ max_hotplugs }}.
                 {% else %}
                 the TV is stuck on No Signal and the VRRoom hotplug failed
                 (status: {{ hotplug_status }}).
