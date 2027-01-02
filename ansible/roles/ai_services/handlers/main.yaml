@@ -10,6 +10,11 @@
     name: net.oneill.mlx-serve
     state: restarted
 
+- name: Restart Splash
+  community.general.launchd:
+    name: net.oneill.splash
+    state: restarted
+
 - name: Restart the IPv6 proxies
   community.general.launchd:
     name: "{{ item }}"
@@ -17,3 +22,4 @@
   loop:
     - net.oneill.crispasr-ipv6-proxy
     - net.oneill.mlx-serve-ipv6-proxy
+    - net.oneill.splash-ipv6-proxy
