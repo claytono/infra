@@ -28,6 +28,11 @@
  *        (unlink marker → qBit-delete-with-files).
  *     4. Log a summary.
  *
+ *   Each sweep also deletes markers that cross-seed damaged. Version 6
+ *   corrupts hybrid (v1 + v2) torrents when it saves them, so qBit never
+ *   adds them and cross-seed retries forever. Version 7 fixes this; remove
+ *   isDamagedHybrid and deleteDamagedMarkers when upgrading to it.
+ *
  *   CLEANUP_APPLY=false (default) is dry-run.
  *
  * ENV
@@ -298,6 +303,41 @@ async function isSafeMarker(p) {
   }
 }
 
+// Remove isDamagedHybrid and deleteDamagedMarkers when upgrading to
+// cross-seed 7, which no longer damages these torrents.
+
+/**
+ * True if the torrent's v2 hash data is corrupt. `piece layers` is keyed by
+ * 32-byte hashes; cross-seed 6 saves them as text, which makes them longer.
+ */
+function isDamagedHybrid(torrent) {
+  const m = /12:piece layersd(\d+):/.exec(torrent.toString('latin1'));
+  return m !== null && m[1] !== '32';
+}
+
+async function deleteDamagedMarkers() {
+  let deleted = 0;
+  for (const p of await findMarkers('')) {
+    try {
+      if (!(await isSafeMarker(p))) continue;
+      if (!isDamagedHybrid(await fs.readFile(p))) continue;
+      if (applyMode) {
+        await fs.unlink(p);
+        deleted++;
+      }
+      await logAction('info', {
+        action: 'delete-damaged-marker',
+        apply: applyMode,
+        marker: p,
+        result: applyMode ? 'ok' : 'dryrun',
+      });
+    } catch (err) {
+      log('error', 'failed to check marker', { marker: p, err: err.message });
+    }
+  }
+  return deleted;
+}
+
 // --- classification -----------------------------------------------------
 
 function isNumber(x) {
@@ -457,6 +497,7 @@ async function processCandidate(fields, ageHours, threshold) {
  * wrapper.
  */
 async function sweep(threshold) {
+  const damagedMarkers = await deleteDamagedMarkers();
   const nowSec = Math.floor(Date.now() / 1000);
   const torrents = await fetchCrossSeedTorrents();
 
@@ -491,6 +532,7 @@ async function sweep(threshold) {
   log('info', 'sweep done', {
     seen: candidates.length,
     ...counts,
+    damaged_markers: damagedMarkers,
     threshold,
     apply: applyMode,
   });
