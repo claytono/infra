@@ -12,6 +12,7 @@ resources:
 - middleware-redirect-root.yaml
 - password-generators.yaml
 - pvc.yaml
+- pvc-backups.yaml
 - service.yaml
 
 commonAnnotations:
