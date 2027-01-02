@@ -181,6 +181,8 @@ module.exports = {
      * Keys can be provided in an X-Api-Key HTTP header or a query param.
      */
     apiAuth: true,
+    // The same key qBittorrent's hook uses, so a new database keeps it.
+    apiKey: process.env.CROSS_SEED_API_KEY,
     /**
      * Run rss scans on a schedule. Format: https://github.com/vercel/ms
      * Set to undefined or null to disable. Minimum of 10 minutes.
