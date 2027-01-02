@@ -46,7 +46,7 @@ patches:
   patch: |-
     - op: add
       path: /metadata/labels/oneill.net~1volsync
-      value: 'true'
+      value: 'false'
 
 - target:
     kind: PersistentVolumeClaim

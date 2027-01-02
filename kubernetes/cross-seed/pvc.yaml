@@ -5,7 +5,7 @@ kind: PersistentVolumeClaim
 metadata:
   name: cross-seed-config
   labels:
-    oneill.net/volsync: 'true'
+    oneill.net/volsync: 'false'
 
 spec:
   accessModes:
